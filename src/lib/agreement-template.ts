@@ -210,7 +210,12 @@ export function estimateStampDuty(d: AgreementData) {
   const depositInterest = d.deposit * 0.1 * (d.periodMonths / 12);
   const raw = 0.0025 * (rentTotal + depositInterest);
   const stampDuty = Math.max(100, Math.ceil(raw / 100) * 100);
-  return { rentTotal, depositInterest: Math.round(depositInterest), stampDuty, registrationFee: 1000 };
+  return {
+    rentTotal,
+    depositInterest: Math.round(depositInterest),
+    stampDuty,
+    registrationFee: 1000,
+  };
 }
 
 export function partyLabel(who: "licensor" | "licensee"): string {

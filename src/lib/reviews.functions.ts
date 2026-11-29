@@ -387,9 +387,7 @@ export const deleteMyReview = createServerFn({ method: "POST" })
 export const replyToReview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z
-      .object({ reviewId: z.string().uuid(), body: z.string().trim().max(1500) })
-      .parse(input),
+    z.object({ reviewId: z.string().uuid(), body: z.string().trim().max(1500) }).parse(input),
   )
   .handler(async ({ data, context }) => {
     await enforceRateLimit(`review-reply:${context.userId}`, 20, 3600);

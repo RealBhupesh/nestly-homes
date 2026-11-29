@@ -19,7 +19,9 @@ function EditAgreement() {
   const { agreementId } = Route.useParams();
   const get = useServerFn(getAgreement);
   const [state, setState] = useState<
-    { kind: "loading" } | { kind: "missing" | "unavailable" | "error" } | { kind: "ok"; row: AgreementRow }
+    | { kind: "loading" }
+    | { kind: "missing" | "unavailable" | "error" }
+    | { kind: "ok"; row: AgreementRow }
   >({ kind: "loading" });
 
   useEffect(() => {

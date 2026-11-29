@@ -75,10 +75,7 @@ function AdminReports() {
           <h1 className="mt-1 text-2xl font-medium tracking-tight text-ink sm:text-3xl">Reports</h1>
           <p className="mt-1 text-[13px] text-ink/55">
             Listings, reviews, users and messages flagged by the community.{" "}
-            <Link
-              to={"/admin/risk" as never}
-              className="font-medium text-primary hover:underline"
-            >
+            <Link to={"/admin/risk" as never} className="font-medium text-primary hover:underline">
               Automatic scam signals →
             </Link>
           </p>

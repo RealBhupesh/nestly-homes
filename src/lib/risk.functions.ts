@@ -83,7 +83,11 @@ export const listRiskFlags = createServerFn({ method: "GET" })
         ? db.from("messages").select("id, body, conversation_id").in("id", messageIds)
         : Promise.resolve({ data: [] as unknown[] }),
     ]);
-    const msgRows = (messages.data ?? []) as { id: string; body: string; conversation_id: string }[];
+    const msgRows = (messages.data ?? []) as {
+      id: string;
+      body: string;
+      conversation_id: string;
+    }[];
     const convIds = [...new Set(msgRows.map((m) => m.conversation_id))];
     const convs = convIds.length
       ? await db.from("conversations").select("id, listing_id").in("id", convIds)

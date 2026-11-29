@@ -108,7 +108,9 @@ export function OwnerReputation({
             <MessageCircle className="h-3.5 w-3.5" aria-hidden /> Response rate
           </dt>
           <dd className="mt-1 text-[14px] font-semibold text-ink tabular">
-            {rep.responseRate == null ? "Not enough chats yet" : `${Math.round(rep.responseRate * 100)}%`}
+            {rep.responseRate == null
+              ? "Not enough chats yet"
+              : `${Math.round(rep.responseRate * 100)}%`}
           </dd>
         </div>
         <div className="rounded-xl bg-ink/[0.03] p-3">
@@ -130,7 +132,9 @@ export function OwnerReputation({
             .map(([label, v]) => (
               <li key={label} className="flex justify-between">
                 <span>{label}</span>
-                <span className="font-semibold text-ink tabular">{(v as number).toFixed(1)} / 5</span>
+                <span className="font-semibold text-ink tabular">
+                  {(v as number).toFixed(1)} / 5
+                </span>
               </li>
             ))}
         </ul>

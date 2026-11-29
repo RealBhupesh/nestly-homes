@@ -121,7 +121,10 @@ function PartyFields({
           onChange={(e) => set("phone", e.target.value)}
         />
       </Field>
-      <Field label="ID proof (type & last 4 digits)" hint="e.g. Aadhaar XXXX-1234. Don't enter full numbers.">
+      <Field
+        label="ID proof (type & last 4 digits)"
+        hint="e.g. Aadhaar XXXX-1234. Don't enter full numbers."
+      >
         <input
           className={input}
           value={value.idProof}
@@ -278,8 +281,16 @@ export function AgreementEditor({ initial }: { initial: AgreementEditorInitial }
               </div>
             </Section>
           )}
-          <PartyFields who="Licensor (owner)" value={d.licensor} onChange={(p) => upd("licensor", p)} />
-          <PartyFields who="Licensee (tenant)" value={d.licensee} onChange={(p) => upd("licensee", p)} />
+          <PartyFields
+            who="Licensor (owner)"
+            value={d.licensor}
+            onChange={(p) => upd("licensor", p)}
+          />
+          <PartyFields
+            who="Licensee (tenant)"
+            value={d.licensee}
+            onChange={(p) => upd("licensee", p)}
+          />
 
           <Section title="Property">
             <div className="sm:col-span-2">
@@ -345,7 +356,10 @@ export function AgreementEditor({ initial }: { initial: AgreementEditorInitial }
                 onChange={(e) => upd("startDate", e.target.value)}
               />
             </Field>
-            <Field label="Period (months)" hint={`Maximum ${MAX_LICENCE_MONTHS}. 11 months is common.`}>
+            <Field
+              label="Period (months)"
+              hint={`Maximum ${MAX_LICENCE_MONTHS}. 11 months is common.`}
+            >
               <input
                 className={input}
                 inputMode="numeric"
@@ -379,7 +393,10 @@ export function AgreementEditor({ initial }: { initial: AgreementEditorInitial }
                 onChange={(e) => upd("deposit", num(e.target.value, 100_000_000))}
               />
             </Field>
-            <Field label="Yearly escalation (%)" hint="Applies only if the period is over 12 months.">
+            <Field
+              label="Yearly escalation (%)"
+              hint="Applies only if the period is over 12 months."
+            >
               <input
                 className={input}
                 inputMode="decimal"
@@ -440,7 +457,10 @@ export function AgreementEditor({ initial }: { initial: AgreementEditorInitial }
               </>
             )}
             <Field label="Electricity paid by">
-              <PayerSelect value={d.electricityPaidBy} onChange={(v) => upd("electricityPaidBy", v)} />
+              <PayerSelect
+                value={d.electricityPaidBy}
+                onChange={(v) => upd("electricityPaidBy", v)}
+              />
             </Field>
             <Field label="Water paid by">
               <PayerSelect value={d.waterPaidBy} onChange={(v) => upd("waterPaidBy", v)} />
@@ -520,7 +540,12 @@ export function AgreementEditor({ initial }: { initial: AgreementEditorInitial }
                   <button
                     type="button"
                     aria-label={`Remove item ${i + 1}`}
-                    onClick={() => upd("furniture", d.furniture.filter((_, j) => j !== i))}
+                    onClick={() =>
+                      upd(
+                        "furniture",
+                        d.furniture.filter((_, j) => j !== i),
+                      )
+                    }
                     className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-ink/10 text-ink/60 hover:text-ink"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -581,9 +606,7 @@ export function AgreementEditor({ initial }: { initial: AgreementEditorInitial }
           </Section>
 
           {missing.length > 0 && (
-            <p className="text-[12px] text-ink/55">
-              To mark final, fill: {missing.join(", ")}.
-            </p>
+            <p className="text-[12px] text-ink/55">To mark final, fill: {missing.join(", ")}.</p>
           )}
         </div>
       ) : (

@@ -1,6 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { OfferPanel } from "@/components/nestly/OfferPanel";
+import { MessageRiskBanner } from "@/components/nestly/trust/MessageRiskBanner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -41,6 +44,32 @@ function formatRelative(iso: string) {
   return new Date(iso).toLocaleDateString();
 }
 
+const JITSI_IN_TEXT = /(https:\/\/meet\.jit\.si\/Nestly-[A-Za-z0-9]{16,64})/;
+
+/** System text with video-tour links made clickable (only our Jitsi rooms). */
+function SystemText({ body }: { body: string }) {
+  const parts = body.split(JITSI_IN_TEXT);
+  return (
+    <>
+      {parts.map((p, i) =>
+        JITSI_IN_TEXT.test(p) ? (
+          <a
+            key={i}
+            href={p}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-teal underline"
+          >
+            Join video tour
+          </a>
+        ) : (
+          <span key={i}>{p}</span>
+        ),
+      )}
+    </>
+  );
+}
+
 function InboxPage() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
@@ -49,6 +78,7 @@ function InboxPage() {
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [offerRefresh, setOfferRefresh] = useState(0);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   const list = useServerFn(listConversations);
@@ -116,7 +146,22 @@ function InboxPage() {
         (payload) => {
           const m = payload.new as MessageRow;
           setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+          if (m.offer_id) setOfferRefresh((n) => n + 1);
           markRead({ data: { conversationId: activeId! } }).catch(() => {});
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "messages",
+          filter: `conversation_id=eq.${activeId}`,
+        },
+        (payload) => {
+          // e.g. risk_reasons added after a message was screened.
+          const m = payload.new as MessageRow;
+          setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, ...m } : x)));
         },
       )
       .subscribe();
@@ -158,9 +203,10 @@ function InboxPage() {
     try {
       const saved = await send({ data: { conversationId: activeId, body, kind: "text" } });
       setMessages((prev) => prev.map((m) => (m.id === optimistic.id ? saved : m)));
-    } catch {
+    } catch (err) {
       setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
       setDraft(body);
+      toast.error(err instanceof Error ? err.message : "Message not sent");
     } finally {
       setSending(false);
     }
@@ -303,13 +349,23 @@ function InboxPage() {
             <div className="flex-1 space-y-3 overflow-y-auto bg-[color-mix(in_oklab,var(--cream)_65%,white)] p-4">
               {messages.map((m) => {
                 const mine = m.sender_id === user.id;
+                if (m.offer_id) {
+                  return (
+                    <div
+                      key={m.id}
+                      className="mx-auto max-w-md rounded-2xl border border-amber-500/20 bg-amber-500/[0.06] px-3 py-1.5 text-center text-[12px] text-ink/75"
+                    >
+                      {m.body}
+                    </div>
+                  );
+                }
                 if (m.kind === "system" || m.kind === "booking") {
                   return (
                     <div
                       key={m.id}
-                      className="mx-auto max-w-md rounded-full bg-ink/[0.06] px-3 py-1 text-center text-[11.5px] text-ink/60"
+                      className="mx-auto max-w-md whitespace-pre-line rounded-2xl bg-ink/[0.06] px-3 py-1 text-center text-[11.5px] text-ink/60"
                     >
-                      {m.body}
+                      <SystemText body={m.body} />
                     </div>
                   );
                 }
@@ -321,6 +377,9 @@ function InboxPage() {
                       }`}
                     >
                       <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                      {m.risk_reasons && m.risk_reasons.length > 0 && (
+                        <MessageRiskBanner reasons={m.risk_reasons} className="mt-1.5" />
+                      )}
                       <div
                         className={`mt-0.5 text-right text-[10px] ${mine ? "text-cream/60" : "text-ink/40"}`}
                       >
@@ -332,6 +391,10 @@ function InboxPage() {
               })}
               <div ref={bottomRef} />
             </div>
+
+            {user && (
+              <OfferPanel conversationId={active.id} userId={user.id} refreshKey={offerRefresh} />
+            )}
 
             <form
               onSubmit={handleSend}

@@ -10,9 +10,16 @@ import {
   type AdminRiskFlag,
   type RiskStatus,
 } from "@/lib/risk.functions";
+import { pageHead } from "@/lib/site";
 
 export const Route = createFileRoute("/_authenticated/admin/risk")({
   component: AdminRisk,
+  head: () =>
+    pageHead({
+      title: "Risk flags",
+      description: "Review automatic scam signals on listings and messages.",
+      path: "/admin/risk",
+    }),
 });
 
 type Filter = RiskStatus | "all";
@@ -116,8 +123,8 @@ function AdminRisk() {
             Risk flags
           </h1>
           <p className="mt-1 text-[13px] text-ink/55">
-            Automatic scam signals on listings and messages. Signals are heuristics — review
-            before acting.
+            Automatic scam signals on listings and messages. Signals are heuristics — review before
+            acting.
           </p>
         </div>
         <div className="-mx-1 flex items-center gap-1 overflow-x-auto rounded-full border border-border/70 bg-background p-1 text-[12px] scrollbar-hide sm:mx-0">

@@ -255,7 +255,7 @@ function NewTenancyForm({
         f.sendInvite
           ? res.invited
             ? "Tenancy saved and invite emailed."
-            : "Tenancy saved. Email isn't configured, so copy the invite link from the next page."
+            : "Tenancy saved. The invite email wasn't sent; use "Resend invite" on the next page to get a link you can share."
           : "Tenancy saved.",
       );
       navigate({ to: "/dashboard/rent/$tenancyId" as never, params: { tenancyId: res.id } as never });

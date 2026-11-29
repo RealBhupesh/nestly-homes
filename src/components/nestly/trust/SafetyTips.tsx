@@ -4,11 +4,11 @@ import { ChevronDown, ShieldAlert } from "lucide-react";
 const LISTING_TIPS = [
   {
     t: "Never pay before you visit",
-    d: "No token, advance, \"booking amount\" or deposit until you've seen the home in person and met the owner.",
+    d: 'No token, advance, "booking amount" or deposit until you\'ve seen the home in person and met the owner.',
   },
   {
     t: "Be wary of UPI / QR requests from strangers",
-    d: "Scanning a QR code or approving a UPI \"collect\" request sends money out of your account — it never receives money.",
+    d: 'Scanning a QR code or approving a UPI "collect" request sends money out of your account — it never receives money.',
   },
   {
     t: "\"I'm in the army / abroad, I'll courier the keys\"",

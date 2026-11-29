@@ -29,8 +29,7 @@ export function MessageRiskBanner({
         ))}
       </ul>
       <p className="mt-1 text-ink/60">
-        Don't pay anything before visiting the home in person, and keep the conversation on
-        Nestly.
+        Don't pay anything before visiting the home in person, and keep the conversation on Nestly.
         {onReport && (
           <>
             {" "}
