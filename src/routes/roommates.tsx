@@ -20,8 +20,8 @@ function RoommatesLanding() {
       title="Find someone to share a place with"
       intro={
         <p>
-          Tell us your budget, preferred areas, move-in date and how you like to live. We'll show you
-          people whose plans line up, with a compatibility score and the reasons behind it.
+          Tell us your budget, preferred areas, move-in date and how you like to live. We'll show
+          you people whose plans line up, with a compatibility score and the reasons behind it.
         </p>
       }
     >
@@ -58,9 +58,18 @@ function RoommatesLanding() {
 
       <InfoSection title="Privacy and safety">
         <ul>
-          <li>Profiles are only visible to signed-in {SITE_NAME} users, and you can pause yours any time.</li>
-          <li>Phone numbers and emails are never shown on profiles. Share them in chat only when you're ready.</li>
-          <li>Gender preferences are respected both ways: you'll only see people who'd also be open to you.</li>
+          <li>
+            Profiles are only visible to signed-in {SITE_NAME} users, and you can pause yours any
+            time.
+          </li>
+          <li>
+            Phone numbers and emails are never shown on profiles. Share them in chat only when
+            you're ready.
+          </li>
+          <li>
+            Gender preferences are respected both ways: you'll only see people who'd also be open to
+            you.
+          </li>
           <li>Meet in a public place first, and never send money to someone you haven't met.</li>
         </ul>
       </InfoSection>

@@ -98,7 +98,9 @@ function fmtDate(iso: string | null) {
     : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function offerSummary(o: Pick<OfferRow, "rent" | "deposit" | "move_in" | "duration_months">) {
+export function offerSummary(
+  o: Pick<OfferRow, "rent" | "deposit" | "move_in" | "duration_months">,
+) {
   const parts = [`${money(o.rent)}/month`];
   if (o.deposit != null) parts.push(`${money(o.deposit)} deposit`);
   const mi = fmtDate(o.move_in);
@@ -295,7 +297,11 @@ const respondSchema = z.object({ offerId: z.string().uuid() });
 
 async function loadOffer(offerId: string, userId: string) {
   const db = await admin();
-  const { data, error } = await db.from("offers").select(OFFER_COLS).eq("id", offerId).maybeSingle();
+  const { data, error } = await db
+    .from("offers")
+    .select(OFFER_COLS)
+    .eq("id", offerId)
+    .maybeSingle();
   if (error) throw friendlyDbError(error, "Could not load the offer.");
   const offer = data as OfferRow | null;
   if (!offer) throw new Error("Offer not found.");
@@ -385,7 +391,9 @@ export const withdrawOffer = createServerFn({ method: "POST" })
 
 export const counterOffer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => termsSchema.extend({ offerId: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) =>
+    termsSchema.extend({ offerId: z.string().uuid() }).parse(input),
+  )
   .handler(async ({ data, context }) => {
     const { db, offer, conv } = await loadOffer(data.offerId, context.userId);
     if (offer.created_by === context.userId)

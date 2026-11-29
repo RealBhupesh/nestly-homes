@@ -164,7 +164,12 @@ function GroupsPage() {
               <span className="text-[12px] font-semibold uppercase tracking-wider text-ink/45">
                 City
               </span>
-              <input maxLength={80} value={city} onChange={(e) => setCity(e.target.value)} className={field} />
+              <input
+                maxLength={80}
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className={field}
+              />
             </label>
             <label className="block">
               <span className="text-[12px] font-semibold uppercase tracking-wider text-ink/45">
@@ -182,7 +187,11 @@ function GroupsPage() {
               disabled={creating || !name.trim()}
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13.5px] font-semibold text-background hover:brightness-110 disabled:opacity-60"
             >
-              {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}{" "}
+              {creating ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Plus className="h-4 w-4" />
+              )}{" "}
               Create group
             </button>
           </form>

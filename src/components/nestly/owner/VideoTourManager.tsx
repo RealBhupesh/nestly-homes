@@ -142,13 +142,11 @@ export function VideoTourManager({ userId, listingId, ensureListing, onChange }:
       let posterPath: string | null = null;
       if (poster) {
         const pp = `${userId}/${listingId}/poster-${stamp}.${poster.type === "image/webp" ? "webp" : "jpg"}`;
-        const pu = await supabase.storage
-          .from(VIDEO_BUCKET)
-          .upload(pp, poster, {
-            contentType: poster.type,
-            cacheControl: "31536000",
-            upsert: false,
-          });
+        const pu = await supabase.storage.from(VIDEO_BUCKET).upload(pp, poster, {
+          contentType: poster.type,
+          cacheControl: "31536000",
+          upsert: false,
+        });
         if (!pu.error) {
           posterPath = pp;
           uploaded.push(pp);

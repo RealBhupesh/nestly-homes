@@ -167,13 +167,11 @@ async function attachPhoto(
   if (!media) return false;
   const ext = media.mime === "image/png" ? "png" : media.mime === "image/webp" ? "webp" : "jpg";
   const path = `${userId}/${listingId}/wa-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const up = await db.storage
-    .from(PHOTO_BUCKET)
-    .upload(path, media.bytes, {
-      contentType: media.mime,
-      cacheControl: "31536000",
-      upsert: false,
-    });
+  const up = await db.storage.from(PHOTO_BUCKET).upload(path, media.bytes, {
+    contentType: media.mime,
+    cacheControl: "31536000",
+    upsert: false,
+  });
   if (up.error) {
     console.error("[whatsapp] photo upload failed:", up.error.message);
     return false;

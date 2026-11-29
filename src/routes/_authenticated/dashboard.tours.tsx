@@ -166,7 +166,10 @@ function ToursPage() {
         uid: b.id,
         title: `${b.tour_mode === "video" ? "Video tour" : "Property visit"} — ${b.listing_title ?? titleFor(b.listing_id)}`,
         description: [
-          b.note ?? (b.tour_mode === "video" ? "Video tour arranged through Nestly." : "Visit arranged through Nestly."),
+          b.note ??
+            (b.tour_mode === "video"
+              ? "Video tour arranged through Nestly."
+              : "Visit arranged through Nestly."),
           b.meeting_url ? `Join: ${b.meeting_url}` : "",
         ]
           .filter(Boolean)

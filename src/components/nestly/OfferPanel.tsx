@@ -125,7 +125,9 @@ function OfferForm({
             inputMode="numeric"
             value={f.duration}
             placeholder="11"
-            onChange={(e) => setF({ ...f, duration: e.target.value.replace(/\D/g, "").slice(0, 2) })}
+            onChange={(e) =>
+              setF({ ...f, duration: e.target.value.replace(/\D/g, "").slice(0, 2) })
+            }
             className={field}
           />
         </label>
@@ -216,9 +218,15 @@ export function OfferPanel({
     load();
   }, [conversationId, refreshKey, load]);
 
-  const offers = state && !state.unavailable ? state.offers : [];
-  const pending = useMemo(() => [...offers].reverse().find((o) => o.status === "pending"), [offers]);
-  const accepted = useMemo(() => [...offers].reverse().find((o) => o.status === "accepted"), [offers]);
+  const offers = useMemo(() => (state && !state.unavailable ? state.offers : []), [state]);
+  const pending = useMemo(
+    () => [...offers].reverse().find((o) => o.status === "pending"),
+    [offers],
+  );
+  const accepted = useMemo(
+    () => [...offers].reverse().find((o) => o.status === "accepted"),
+    [offers],
+  );
   const latest = offers[offers.length - 1];
 
   if (error || !state) return null;
@@ -291,15 +299,15 @@ export function OfferPanel({
             </span>
           </div>
           <OfferTerms offer={pending} />
-          {pending.message && (
-            <p className="mt-2 text-[12.5px] text-ink/70">“{pending.message}”</p>
-          )}
+          {pending.message && <p className="mt-2 text-[12.5px] text-ink/70">“{pending.message}”</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             {pending.created_by === userId ? (
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => run(() => withdraw({ data: { offerId: pending.id } }), "Offer withdrawn")}
+                onClick={() =>
+                  run(() => withdraw({ data: { offerId: pending.id } }), "Offer withdrawn")
+                }
                 className="h-9 rounded-full border border-ink/12 px-3.5 text-[12.5px] font-medium text-ink hover:bg-ink/[0.04] disabled:opacity-50"
               >
                 Withdraw
@@ -309,7 +317,9 @@ export function OfferPanel({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => run(() => accept({ data: { offerId: pending.id } }), "Offer accepted")}
+                  onClick={() =>
+                    run(() => accept({ data: { offerId: pending.id } }), "Offer accepted")
+                  }
                   className="h-9 rounded-full bg-ink px-3.5 text-[12.5px] font-semibold text-background hover:brightness-110 disabled:opacity-50"
                 >
                   Accept
@@ -325,7 +335,9 @@ export function OfferPanel({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => run(() => decline({ data: { offerId: pending.id } }), "Offer declined")}
+                  onClick={() =>
+                    run(() => decline({ data: { offerId: pending.id } }), "Offer declined")
+                  }
                   className="h-9 rounded-full border border-ink/12 px-3.5 text-[12.5px] font-medium text-ink/70 hover:bg-ink/[0.04] disabled:opacity-50"
                 >
                   Decline

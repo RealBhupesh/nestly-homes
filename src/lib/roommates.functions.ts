@@ -57,19 +57,23 @@ async function adminDb(): Promise<SupabaseClient> {
 
 export const getMyRoommateProfile = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<Unavailable | { unavailable: false; profile: RoommateProfile | null }> => {
-    const db = loose(context.supabase);
-    const { data, error } = await db
-      .from("roommate_profiles")
-      .select(PROFILE_COLS)
-      .eq("user_id", context.userId)
-      .maybeSingle();
-    if (error) {
-      if (isMissingSchema(error)) return { unavailable: true };
-      throw friendlyDbError(error, "Could not load your roommate profile.");
-    }
-    return { unavailable: false, profile: (data as RoommateProfile | null) ?? null };
-  });
+  .handler(
+    async ({
+      context,
+    }): Promise<Unavailable | { unavailable: false; profile: RoommateProfile | null }> => {
+      const db = loose(context.supabase);
+      const { data, error } = await db
+        .from("roommate_profiles")
+        .select(PROFILE_COLS)
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (error) {
+        if (isMissingSchema(error)) return { unavailable: true };
+        throw friendlyDbError(error, "Could not load your roommate profile.");
+      }
+      return { unavailable: false, profile: (data as RoommateProfile | null) ?? null };
+    },
+  );
 
 const optEnum = <T extends readonly [string, ...string[]]>(vals: T) =>
   z.enum(vals).nullable().optional();
@@ -110,10 +114,10 @@ const profileSchema = z
       .or(z.literal("")),
     is_active: z.boolean().default(true),
   })
-  .refine(
-    (p) => p.budget_min == null || p.budget_max == null || p.budget_min <= p.budget_max,
-    { message: "Minimum budget can't be above the maximum.", path: ["budget_min"] },
-  );
+  .refine((p) => p.budget_min == null || p.budget_max == null || p.budget_min <= p.budget_max, {
+    message: "Minimum budget can't be above the maximum.",
+    path: ["budget_min"],
+  });
 
 export type RoommateProfileInput = z.input<typeof profileSchema>;
 
@@ -288,53 +292,61 @@ export const reactToRoommate = createServerFn({ method: "POST" })
 
 export const listRoommateMatches = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<Unavailable | { unavailable: false; matches: RoommateMatch[] }> => {
-    const db = loose(context.supabase);
-    const { data, error } = await db
-      .from("roommate_matches")
-      .select("id, user_a, user_b, created_at, last_message_at")
-      .or(`user_a.eq.${context.userId},user_b.eq.${context.userId}`)
-      .order("created_at", { ascending: false })
-      .limit(200);
-    if (error) {
-      if (isMissingSchema(error)) return { unavailable: true };
-      throw friendlyDbError(error, "Could not load matches.");
-    }
-    const rows = (data ?? []) as Array<{
-      id: string;
-      user_a: string;
-      user_b: string;
-      created_at: string;
-      last_message_at: string | null;
-    }>;
-    const otherIds = rows.map((r) => (r.user_a === context.userId ? r.user_b : r.user_a));
-    // Matched users can see each other even if one paused their profile.
-    const admin = await adminDb();
-    const [{ data: profs }, { data: mine }] = await Promise.all([
-      otherIds.length
-        ? admin.from("roommate_profiles").select(PROFILE_COLS).in("user_id", otherIds)
-        : Promise.resolve({ data: [] as RoommateProfile[] }),
-      db.from("roommate_profiles").select(PROFILE_COLS).eq("user_id", context.userId).maybeSingle(),
-    ]);
-    const me = mine as RoommateProfile | null;
-    const byId = new Map(((profs ?? []) as RoommateProfile[]).map((p) => [p.user_id, p]));
-    const matches = rows
-      .map((r, i) => {
-        const other = byId.get(otherIds[i]) ?? null;
-        return {
-          id: r.id,
-          other_id: otherIds[i],
-          other,
-          created_at: r.created_at,
-          last_message_at: r.last_message_at,
-          compatibility: me && other ? roommateCompatibility(me, other) : null,
-        };
-      })
-      .sort((x, y) =>
-        (y.last_message_at ?? y.created_at).localeCompare(x.last_message_at ?? x.created_at),
-      );
-    return { unavailable: false, matches };
-  });
+  .handler(
+    async ({
+      context,
+    }): Promise<Unavailable | { unavailable: false; matches: RoommateMatch[] }> => {
+      const db = loose(context.supabase);
+      const { data, error } = await db
+        .from("roommate_matches")
+        .select("id, user_a, user_b, created_at, last_message_at")
+        .or(`user_a.eq.${context.userId},user_b.eq.${context.userId}`)
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) {
+        if (isMissingSchema(error)) return { unavailable: true };
+        throw friendlyDbError(error, "Could not load matches.");
+      }
+      const rows = (data ?? []) as Array<{
+        id: string;
+        user_a: string;
+        user_b: string;
+        created_at: string;
+        last_message_at: string | null;
+      }>;
+      const otherIds = rows.map((r) => (r.user_a === context.userId ? r.user_b : r.user_a));
+      // Matched users can see each other even if one paused their profile.
+      const admin = await adminDb();
+      const [{ data: profs }, { data: mine }] = await Promise.all([
+        otherIds.length
+          ? admin.from("roommate_profiles").select(PROFILE_COLS).in("user_id", otherIds)
+          : Promise.resolve({ data: [] as RoommateProfile[] }),
+        db
+          .from("roommate_profiles")
+          .select(PROFILE_COLS)
+          .eq("user_id", context.userId)
+          .maybeSingle(),
+      ]);
+      const me = mine as RoommateProfile | null;
+      const byId = new Map(((profs ?? []) as RoommateProfile[]).map((p) => [p.user_id, p]));
+      const matches = rows
+        .map((r, i) => {
+          const other = byId.get(otherIds[i]) ?? null;
+          return {
+            id: r.id,
+            other_id: otherIds[i],
+            other,
+            created_at: r.created_at,
+            last_message_at: r.last_message_at,
+            compatibility: me && other ? roommateCompatibility(me, other) : null,
+          };
+        })
+        .sort((x, y) =>
+          (y.last_message_at ?? y.created_at).localeCompare(x.last_message_at ?? x.created_at),
+        );
+      return { unavailable: false, matches };
+    },
+  );
 
 export const listRoommateMessages = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

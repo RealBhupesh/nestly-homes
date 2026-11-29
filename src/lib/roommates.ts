@@ -222,7 +222,10 @@ export function roommateCompatibility(a: CompatInput, b: CompatInput): Compatibi
   const reasons: string[] = [];
   const warnings: string[] = [];
 
-  if (!acceptsGender(a.preferred_gender, b.gender) || !acceptsGender(b.preferred_gender, a.gender)) {
+  if (
+    !acceptsGender(a.preferred_gender, b.gender) ||
+    !acceptsGender(b.preferred_gender, a.gender)
+  ) {
     return {
       score: 0,
       compatible: false,

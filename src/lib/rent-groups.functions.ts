@@ -3,7 +3,12 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { firstName, friendlyDbError, isMissingSchema, randomToken } from "@/lib/renter-db";
-import { groupIntroMessage, INVITE_TTL_DAYS, MAX_GROUP_MEMBERS, tallyVotes } from "@/lib/rent-groups";
+import {
+  groupIntroMessage,
+  INVITE_TTL_DAYS,
+  MAX_GROUP_MEMBERS,
+  tallyVotes,
+} from "@/lib/rent-groups";
 
 // Split-rent groups. Writes go through the service role after explicit
 // membership checks (RLS in the migration mirrors these rules).
@@ -56,7 +61,14 @@ export interface RentGroupInvite {
 
 export interface RentGroupDetail {
   unavailable: false;
-  group: { id: string; name: string; city: string | null; budget_total: number | null; created_at: string; created_by: string };
+  group: {
+    id: string;
+    name: string;
+    city: string | null;
+    budget_total: number | null;
+    created_at: string;
+    created_by: string;
+  };
   me: { user_id: string; role: "owner" | "member" };
   members: RentGroupMember[];
   shortlist: ShortlistItem[];
@@ -112,36 +124,42 @@ const groupId = z.string().uuid();
 
 export const listMyGroups = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<Unavailable | { unavailable: false; groups: RentGroupSummary[] }> => {
-    const db = await adminDb();
-    const { data: mem, error } = await db
-      .from("rent_group_members")
-      .select("group_id, role")
-      .eq("user_id", context.userId);
-    if (error) {
-      if (isMissingSchema(error)) return { unavailable: true };
-      throw friendlyDbError(error, "Could not load your groups.");
-    }
-    const rows = (mem ?? []) as Array<{ group_id: string; role: "owner" | "member" }>;
-    if (!rows.length) return { unavailable: false, groups: [] };
-    const ids = rows.map((r) => r.group_id);
-    const [{ data: groups }, { data: allMembers }, { data: shortlist }] = await Promise.all([
-      db.from("rent_groups").select("id, name, city, budget_total, created_at").in("id", ids),
-      db.from("rent_group_members").select("group_id").in("group_id", ids),
-      db.from("rent_group_shortlist").select("group_id").in("group_id", ids),
-    ]);
-    const count = (list: unknown, id: string) =>
-      ((list ?? []) as Array<{ group_id: string }>).filter((x) => x.group_id === id).length;
-    const out = ((groups ?? []) as Array<Omit<RentGroupSummary, "role" | "member_count" | "shortlist_count">>)
-      .map((g) => ({
-        ...g,
-        role: rows.find((r) => r.group_id === g.id)?.role ?? "member",
-        member_count: count(allMembers, g.id),
-        shortlist_count: count(shortlist, g.id),
-      }))
-      .sort((a, b) => b.created_at.localeCompare(a.created_at));
-    return { unavailable: false, groups: out };
-  });
+  .handler(
+    async ({
+      context,
+    }): Promise<Unavailable | { unavailable: false; groups: RentGroupSummary[] }> => {
+      const db = await adminDb();
+      const { data: mem, error } = await db
+        .from("rent_group_members")
+        .select("group_id, role")
+        .eq("user_id", context.userId);
+      if (error) {
+        if (isMissingSchema(error)) return { unavailable: true };
+        throw friendlyDbError(error, "Could not load your groups.");
+      }
+      const rows = (mem ?? []) as Array<{ group_id: string; role: "owner" | "member" }>;
+      if (!rows.length) return { unavailable: false, groups: [] };
+      const ids = rows.map((r) => r.group_id);
+      const [{ data: groups }, { data: allMembers }, { data: shortlist }] = await Promise.all([
+        db.from("rent_groups").select("id, name, city, budget_total, created_at").in("id", ids),
+        db.from("rent_group_members").select("group_id").in("group_id", ids),
+        db.from("rent_group_shortlist").select("group_id").in("group_id", ids),
+      ]);
+      const count = (list: unknown, id: string) =>
+        ((list ?? []) as Array<{ group_id: string }>).filter((x) => x.group_id === id).length;
+      const out = (
+        (groups ?? []) as Array<Omit<RentGroupSummary, "role" | "member_count" | "shortlist_count">>
+      )
+        .map((g) => ({
+          ...g,
+          role: rows.find((r) => r.group_id === g.id)?.role ?? "member",
+          member_count: count(allMembers, g.id),
+          shortlist_count: count(shortlist, g.id),
+        }))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return { unavailable: false, groups: out };
+    },
+  );
 
 export const createGroup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -212,7 +230,10 @@ export const getGroup = createServerFn({ method: "GET" })
           .select("listing_id, added_by, created_at")
           .eq("group_id", data.groupId)
           .order("created_at", { ascending: false }),
-        db.from("rent_group_votes").select("listing_id, user_id, vote").eq("group_id", data.groupId),
+        db
+          .from("rent_group_votes")
+          .select("listing_id, user_id, vote")
+          .eq("group_id", data.groupId),
         db
           .from("rent_group_invites")
           .select("id, token, email, expires_at, accepted_by, created_at")
@@ -229,12 +250,18 @@ export const getGroup = createServerFn({ method: "GET" })
       members.map((m) => m.user_id),
     );
 
-    const shortRows = (sl ?? []) as Array<{ listing_id: string; added_by: string | null; created_at: string }>;
+    const shortRows = (sl ?? []) as Array<{
+      listing_id: string;
+      added_by: string | null;
+      created_at: string;
+    }>;
     const listingIds = shortRows.map((s) => s.listing_id);
     const { data: listings } = listingIds.length
       ? await db
           .from("listings")
-          .select("id, title, price_amount, deposit_amount, cover_photo_url, city, address_line, status")
+          .select(
+            "id, title, price_amount, deposit_amount, cover_photo_url, city, address_line, status",
+          )
           .in("id", listingIds)
       : { data: [] };
     const lmap = new Map(
@@ -332,7 +359,12 @@ export const setMemberShares = createServerFn({ method: "POST" })
       .object({
         groupId,
         shares: z
-          .array(z.object({ userId: z.string().uuid(), sharePct: z.number().min(0).max(100).nullable() }))
+          .array(
+            z.object({
+              userId: z.string().uuid(),
+              sharePct: z.number().min(0).max(100).nullable(),
+            }),
+          )
           .max(MAX_GROUP_MEMBERS),
       })
       .parse(input),
@@ -387,7 +419,11 @@ export const removeGroupMember = createServerFn({ method: "POST" })
       .eq("group_id", data.groupId)
       .eq("user_id", data.userId);
     if (error) throw friendlyDbError(error, "Could not remove the member.");
-    await db.from("rent_group_votes").delete().eq("group_id", data.groupId).eq("user_id", data.userId);
+    await db
+      .from("rent_group_votes")
+      .delete()
+      .eq("group_id", data.groupId)
+      .eq("user_id", data.userId);
     return { ok: true, deleted: false };
   });
 
@@ -454,7 +490,9 @@ export const createGroupInvite = createServerFn({ method: "POST" })
 
 export const revokeGroupInvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ groupId, inviteId: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) =>
+    z.object({ groupId, inviteId: z.string().uuid() }).parse(input),
+  )
   .handler(async ({ data, context }) => {
     const db = await adminDb();
     await requireMember(db, data.groupId, context.userId);
@@ -510,7 +548,13 @@ export const previewGroupInvite = createServerFn({ method: "GET" })
       if (isMissingSchema(error)) return { unavailable: true };
       throw friendlyDbError(error, "Could not load the invite.");
     }
-    const empty = { unavailable: false as const, groupId: null, groupName: null, memberCount: 0, inviterName: null };
+    const empty = {
+      unavailable: false as const,
+      groupId: null,
+      groupName: null,
+      memberCount: 0,
+      inviterName: null,
+    };
     if (!invite) return { ...empty, state: "not_found" };
     const [{ data: g }, { data: mem }, names] = await Promise.all([
       db.from("rent_groups").select("id, name").eq("id", invite.group_id).maybeSingle(),
@@ -553,7 +597,8 @@ export const acceptGroupInvite = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .maybeSingle();
     if (existing) return { groupId: invite.group_id, alreadyMember: true };
-    if (invite.accepted_by) throw new Error("This invite has already been used. Ask for a new link.");
+    if (invite.accepted_by)
+      throw new Error("This invite has already been used. Ask for a new link.");
     if (new Date(invite.expires_at).getTime() < Date.now())
       throw new Error("This invite has expired. Ask for a new link.");
     if (invite.email) {
@@ -613,38 +658,56 @@ export const listGroupsForListing = createServerFn({ method: "GET" })
   .inputValidator((input: { listingId: string }) => ({
     listingId: z.string().min(1).max(200).parse(input.listingId),
   }))
-  .handler(async ({ data, context }): Promise<Unavailable | { unavailable: false; groups: Array<{ id: string; name: string; added: boolean }> }> => {
-    const db = await adminDb();
-    const { data: mem, error } = await db
-      .from("rent_group_members")
-      .select("group_id")
-      .eq("user_id", context.userId);
-    if (error) {
-      if (isMissingSchema(error)) return { unavailable: true };
-      throw friendlyDbError(error, "Could not load your groups.");
-    }
-    const ids = ((mem ?? []) as Array<{ group_id: string }>).map((m) => m.group_id);
-    if (!ids.length) return { unavailable: false, groups: [] };
-    const isUuid = /^[0-9a-f-]{36}$/i.test(data.listingId);
-    const [{ data: groups }, { data: sl }] = await Promise.all([
-      db.from("rent_groups").select("id, name").in("id", ids).order("created_at", { ascending: false }),
-      isUuid
-        ? db.from("rent_group_shortlist").select("group_id").in("group_id", ids).eq("listing_id", data.listingId)
-        : Promise.resolve({ data: [] }),
-    ]);
-    const added = new Set(((sl ?? []) as Array<{ group_id: string }>).map((s) => s.group_id));
-    return {
-      unavailable: false,
-      groups: ((groups ?? []) as Array<{ id: string; name: string }>).map((g) => ({
-        ...g,
-        added: added.has(g.id),
-      })),
-    };
-  });
+  .handler(
+    async ({
+      data,
+      context,
+    }): Promise<
+      | Unavailable
+      | { unavailable: false; groups: Array<{ id: string; name: string; added: boolean }> }
+    > => {
+      const db = await adminDb();
+      const { data: mem, error } = await db
+        .from("rent_group_members")
+        .select("group_id")
+        .eq("user_id", context.userId);
+      if (error) {
+        if (isMissingSchema(error)) return { unavailable: true };
+        throw friendlyDbError(error, "Could not load your groups.");
+      }
+      const ids = ((mem ?? []) as Array<{ group_id: string }>).map((m) => m.group_id);
+      if (!ids.length) return { unavailable: false, groups: [] };
+      const isUuid = /^[0-9a-f-]{36}$/i.test(data.listingId);
+      const [{ data: groups }, { data: sl }] = await Promise.all([
+        db
+          .from("rent_groups")
+          .select("id, name")
+          .in("id", ids)
+          .order("created_at", { ascending: false }),
+        isUuid
+          ? db
+              .from("rent_group_shortlist")
+              .select("group_id")
+              .in("group_id", ids)
+              .eq("listing_id", data.listingId)
+          : Promise.resolve({ data: [] }),
+      ]);
+      const added = new Set(((sl ?? []) as Array<{ group_id: string }>).map((s) => s.group_id));
+      return {
+        unavailable: false,
+        groups: ((groups ?? []) as Array<{ id: string; name: string }>).map((g) => ({
+          ...g,
+          added: added.has(g.id),
+        })),
+      };
+    },
+  );
 
 export const addToGroupShortlist = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ groupId, listingId: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) =>
+    z.object({ groupId, listingId: z.string().uuid() }).parse(input),
+  )
   .handler(async ({ data, context }) => {
     await writeLimit(context.userId);
     const db = await adminDb();
@@ -673,7 +736,9 @@ export const addToGroupShortlist = createServerFn({ method: "POST" })
 
 export const removeFromGroupShortlist = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ groupId, listingId: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) =>
+    z.object({ groupId, listingId: z.string().uuid() }).parse(input),
+  )
   .handler(async ({ data, context }) => {
     const db = await adminDb();
     await requireMember(db, data.groupId, context.userId);
@@ -695,7 +760,11 @@ export const voteOnShortlist = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
     z
-      .object({ groupId, listingId: z.string().uuid(), vote: z.union([z.literal(-1), z.literal(0), z.literal(1)]) })
+      .object({
+        groupId,
+        listingId: z.string().uuid(),
+        vote: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
+      })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -727,7 +796,9 @@ export const voteOnShortlist = createServerFn({ method: "POST" })
 
 export const messageOwnerAsGroup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ groupId, listingId: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) =>
+    z.object({ groupId, listingId: z.string().uuid() }).parse(input),
+  )
   .handler(async ({ data, context }) => {
     const { enforceRateLimit } = await import("@/lib/rate-limit");
     await enforceRateLimit(

@@ -17,11 +17,11 @@ describe("renter-db helpers", () => {
     expect(isMissingRelation({ message: "Could not find the table 'public.offers'" })).toBe(true);
     expect(isMissingRelation({ code: "23505", message: "duplicate key" })).toBe(false);
     expect(isMissingColumn({ code: "42703" })).toBe(true);
-    expect(isMissingColumn({ message: 'column messages.offer_id does not exist' })).toBe(true);
+    expect(isMissingColumn({ message: "column messages.offer_id does not exist" })).toBe(true);
     expect(friendlyDbError({ code: "42P01" }).message).toBe(FEATURE_UNAVAILABLE);
-    expect(friendlyDbError({ code: "P0001", message: "This group already has 5 members" }).message).toBe(
-      "This group already has 5 members",
-    );
+    expect(
+      friendlyDbError({ code: "P0001", message: "This group already has 5 members" }).message,
+    ).toBe("This group already has 5 members");
   });
 
   it("generates unguessable Jitsi rooms", () => {

@@ -39,7 +39,13 @@ describe("roommateCompatibility", () => {
   });
 
   it("is symmetric", () => {
-    const b: CompatInput = { ...base, smoking: "yes", sleep: "late", budget_min: 14000, budget_max: 22000 };
+    const b: CompatInput = {
+      ...base,
+      smoking: "yes",
+      sleep: "late",
+      budget_min: 14000,
+      budget_max: 22000,
+    };
     expect(roommateCompatibility(base, b).score).toBe(roommateCompatibility(b, base).score);
   });
 
@@ -54,7 +60,10 @@ describe("roommateCompatibility", () => {
   });
 
   it("treats 'prefer not to say' as not matching a specific preference", () => {
-    const r = roommateCompatibility({ ...base, preferred_gender: "female" }, { ...base, gender: "prefer_not" });
+    const r = roommateCompatibility(
+      { ...base, preferred_gender: "female" },
+      { ...base, gender: "prefer_not" },
+    );
     expect(r.compatible).toBe(false);
   });
 

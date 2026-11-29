@@ -61,7 +61,9 @@ function budgetText(p: RoommateProfile) {
 function Unavailable() {
   return (
     <div className="rounded-2xl border border-dashed border-ink/12 p-8 text-center">
-      <p className="font-display text-lg font-semibold text-ink">Roommate matching is coming soon</p>
+      <p className="font-display text-lg font-semibold text-ink">
+        Roommate matching is coming soon
+      </p>
       <p className="mt-1 text-[13.5px] text-ink/60">
         We're switching this feature on. Check back shortly.
       </p>
@@ -69,7 +71,13 @@ function Unavailable() {
   );
 }
 
-function Avatar({ p, size = 48 }: { p: Pick<RoommateProfile, "photo_url" | "display_name"> | null; size?: number }) {
+function Avatar({
+  p,
+  size = 48,
+}: {
+  p: Pick<RoommateProfile, "photo_url" | "display_name"> | null;
+  size?: number;
+}) {
   if (p?.photo_url)
     return (
       <img
@@ -119,7 +127,9 @@ function ProfileCard({
     p.occupation ? label(p.occupation) : null,
     p.college_or_company,
     budgetText(p),
-    p.move_in ? `Moving ${new Date(p.move_in).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : null,
+    p.move_in
+      ? `Moving ${new Date(p.move_in).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`
+      : null,
   ].filter(Boolean);
   const habits = [
     p.smoking && `Smoking: ${label(p.smoking)}`,
@@ -137,7 +147,9 @@ function ProfileCard({
         <Avatar p={p} size={56} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="truncate font-display text-lg font-semibold text-ink">{p.display_name}</h3>
+            <h3 className="truncate font-display text-lg font-semibold text-ink">
+              {p.display_name}
+            </h3>
             <ScorePill c={c} />
           </div>
           <p className="mt-0.5 text-[12.5px] text-ink/60">{facts.join(" · ")}</p>
@@ -151,7 +163,10 @@ function ProfileCard({
       {habits.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {habits.map((h) => (
-            <li key={h} className="rounded-full bg-ink/[0.05] px-2.5 py-1 text-[11.5px] text-ink/70">
+            <li
+              key={h}
+              className="rounded-full bg-ink/[0.05] px-2.5 py-1 text-[11.5px] text-ink/70"
+            >
               {h}
             </li>
           ))}
@@ -160,10 +175,14 @@ function ProfileCard({
       {c && (c.reasons.length > 0 || c.warnings.length > 0) && (
         <div className="mt-3 grid gap-1 text-[12px]">
           {c.reasons.slice(0, 4).map((r) => (
-            <p key={r} className="text-emerald-700">✓ {r}</p>
+            <p key={r} className="text-emerald-700">
+              ✓ {r}
+            </p>
           ))}
           {c.warnings.slice(0, 3).map((w) => (
-            <p key={w} className="text-ink/55">• {w}</p>
+            <p key={w} className="text-ink/55">
+              • {w}
+            </p>
           ))}
         </div>
       )}
@@ -174,7 +193,13 @@ function ProfileCard({
 
 /* ---------------- Discover ---------------- */
 
-function Discover({ onNeedProfile, onMatched }: { onNeedProfile: () => void; onMatched: () => void }) {
+function Discover({
+  onNeedProfile,
+  onMatched,
+}: {
+  onNeedProfile: () => void;
+  onMatched: () => void;
+}) {
   const fetchFeed = useServerFn(listRoommateFeed);
   const react = useServerFn(reactToRoommate);
   const [feed, setFeed] = useState<RoommateFeedResult | null>(null);
@@ -287,7 +312,15 @@ function Discover({ onNeedProfile, onMatched }: { onNeedProfile: () => void; onM
 
 /* ---------------- Matches + chat ---------------- */
 
-function Chat({ match, userId, onUnmatched }: { match: RoommateMatch; userId: string; onUnmatched: () => void }) {
+function Chat({
+  match,
+  userId,
+  onUnmatched,
+}: {
+  match: RoommateMatch;
+  userId: string;
+  onUnmatched: () => void;
+}) {
   const fetchMsgs = useServerFn(listRoommateMessages);
   const send = useServerFn(sendRoommateMessage);
   const unmatch = useServerFn(unmatchRoommate);
@@ -306,7 +339,12 @@ function Chat({ match, userId, onUnmatched }: { match: RoommateMatch; userId: st
       .channel(`rm-msgs-${match.id}`)
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "roommate_messages", filter: `match_id=eq.${match.id}` },
+        {
+          event: "*",
+          schema: "public",
+          table: "roommate_messages",
+          filter: `match_id=eq.${match.id}`,
+        },
         (payload) => {
           const m = payload.new as RoommateMessage;
           if (!m?.id) return;
@@ -471,7 +509,9 @@ function Matches({ userId, refreshKey }: { userId: string; refreshKey: number })
               type="button"
               onClick={() => setActiveId(m.id)}
               className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${
-                m.id === activeId ? "border-ink/30 bg-muted/60" : "border-ink/[0.08] bg-card hover:bg-muted/40"
+                m.id === activeId
+                  ? "border-ink/30 bg-muted/60"
+                  : "border-ink/[0.08] bg-card hover:bg-muted/40"
               }`}
             >
               <Avatar p={m.other} size={40} />
@@ -700,8 +740,21 @@ function ProfileEditor({ onSaved }: { onSaved: () => void }) {
             className={fieldCls}
           />
         </label>
-        <Select id="rm-age" label="Age range" value={form.age_range} onChange={set("age_range")} options={AGE_RANGES} />
-        <Select id="rm-gender" label="I am" value={form.gender} onChange={set("gender")} options={GENDERS} allowEmpty={false} />
+        <Select
+          id="rm-age"
+          label="Age range"
+          value={form.age_range}
+          onChange={set("age_range")}
+          options={AGE_RANGES}
+        />
+        <Select
+          id="rm-gender"
+          label="I am"
+          value={form.gender}
+          onChange={set("gender")}
+          options={GENDERS}
+          allowEmpty={false}
+        />
         <Select
           id="rm-pref"
           label="Happy to live with"
@@ -712,7 +765,13 @@ function ProfileEditor({ onSaved }: { onSaved: () => void }) {
         />
         <label className="block">
           <span className={lblCls}>City</span>
-          <input required maxLength={80} value={form.city} onChange={(e) => set("city")(e.target.value)} className={fieldCls} />
+          <input
+            required
+            maxLength={80}
+            value={form.city}
+            onChange={(e) => set("city")(e.target.value)}
+            className={fieldCls}
+          />
         </label>
         <label className="block">
           <span className={lblCls}>Preferred areas (comma separated)</span>
@@ -725,17 +784,38 @@ function ProfileEditor({ onSaved }: { onSaved: () => void }) {
         </label>
         <label className="block">
           <span className={lblCls}>My budget from (₹/mo)</span>
-          <input inputMode="numeric" value={form.budget_min} onChange={(e) => set("budget_min")(e.target.value.replace(/\D/g, ""))} className={fieldCls} />
+          <input
+            inputMode="numeric"
+            value={form.budget_min}
+            onChange={(e) => set("budget_min")(e.target.value.replace(/\D/g, ""))}
+            className={fieldCls}
+          />
         </label>
         <label className="block">
           <span className={lblCls}>My budget up to (₹/mo)</span>
-          <input inputMode="numeric" value={form.budget_max} onChange={(e) => set("budget_max")(e.target.value.replace(/\D/g, ""))} className={fieldCls} />
+          <input
+            inputMode="numeric"
+            value={form.budget_max}
+            onChange={(e) => set("budget_max")(e.target.value.replace(/\D/g, ""))}
+            className={fieldCls}
+          />
         </label>
         <label className="block">
           <span className={lblCls}>Move-in date</span>
-          <input type="date" value={form.move_in} onChange={(e) => set("move_in")(e.target.value)} className={fieldCls} />
+          <input
+            type="date"
+            value={form.move_in}
+            onChange={(e) => set("move_in")(e.target.value)}
+            className={fieldCls}
+          />
         </label>
-        <Select id="rm-occ" label="I'm a" value={form.occupation} onChange={set("occupation")} options={OCCUPATIONS} />
+        <Select
+          id="rm-occ"
+          label="I'm a"
+          value={form.occupation}
+          onChange={set("occupation")}
+          options={OCCUPATIONS}
+        />
         <label className="block sm:col-span-2">
           <span className={lblCls}>College or company (optional)</span>
           <input
@@ -750,12 +830,48 @@ function ProfileEditor({ onSaved }: { onSaved: () => void }) {
       <section>
         <h3 className="mb-3 text-[13px] font-semibold text-ink">Lifestyle</h3>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Select id="rm-smoke" label="Smoking" value={form.smoking} onChange={set("smoking")} options={HABITS} />
-          <Select id="rm-drink" label="Drinking" value={form.drinking} onChange={set("drinking")} options={HABITS} />
-          <Select id="rm-food" label="Food" value={form.food} onChange={set("food")} options={FOODS} />
-          <Select id="rm-pets" label="Pets" value={form.pets} onChange={set("pets")} options={PETS} />
-          <Select id="rm-sleep" label="Sleep" value={form.sleep} onChange={set("sleep")} options={SLEEPS} />
-          <Select id="rm-guests" label="Guests over" value={form.guests} onChange={set("guests")} options={GUESTS} />
+          <Select
+            id="rm-smoke"
+            label="Smoking"
+            value={form.smoking}
+            onChange={set("smoking")}
+            options={HABITS}
+          />
+          <Select
+            id="rm-drink"
+            label="Drinking"
+            value={form.drinking}
+            onChange={set("drinking")}
+            options={HABITS}
+          />
+          <Select
+            id="rm-food"
+            label="Food"
+            value={form.food}
+            onChange={set("food")}
+            options={FOODS}
+          />
+          <Select
+            id="rm-pets"
+            label="Pets"
+            value={form.pets}
+            onChange={set("pets")}
+            options={PETS}
+          />
+          <Select
+            id="rm-sleep"
+            label="Sleep"
+            value={form.sleep}
+            onChange={set("sleep")}
+            options={SLEEPS}
+          />
+          <Select
+            id="rm-guests"
+            label="Guests over"
+            value={form.guests}
+            onChange={set("guests")}
+            options={GUESTS}
+          />
           <Select
             id="rm-clean"
             label="Tidiness (1–5)"
@@ -763,7 +879,13 @@ function ProfileEditor({ onSaved }: { onSaved: () => void }) {
             onChange={set("cleanliness")}
             options={["1", "2", "3", "4", "5"]}
           />
-          <Select id="rm-wfh" label="Work from home" value={form.wfh} onChange={set("wfh")} options={["yes", "no"]} />
+          <Select
+            id="rm-wfh"
+            label="Work from home"
+            value={form.wfh}
+            onChange={set("wfh")}
+            options={["yes", "no"]}
+          />
         </div>
       </section>
 
@@ -825,7 +947,9 @@ function RoommatesPage() {
   return (
     <div className="mx-auto max-w-[1040px] px-4 py-8 sm:px-6 lg:py-12">
       <header className="mb-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink/45">Flatmates</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink/45">
+          Flatmates
+        </p>
         <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           Roommates
         </h1>
@@ -835,7 +959,10 @@ function RoommatesPage() {
         </p>
       </header>
 
-      <div role="tablist" className="mb-6 inline-flex rounded-full border border-ink/10 bg-card p-1">
+      <div
+        role="tablist"
+        className="mb-6 inline-flex rounded-full border border-ink/10 bg-card p-1"
+      >
         {(
           [
             ["discover", "Discover", Heart],

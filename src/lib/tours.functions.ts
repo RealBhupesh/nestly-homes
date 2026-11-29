@@ -51,7 +51,9 @@ const VIDEO_UNAVAILABLE = "Video tours are being switched on — check back soon
  * base columns while the migration hasn't been applied.
  */
 async function selectWithFallback<T>(
-  run: (cols: string) => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>,
+  run: (
+    cols: string,
+  ) => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>,
   ext: string,
   base: string,
 ): Promise<T> {
@@ -225,7 +227,8 @@ export const bookTour = createServerFn({ method: "POST" })
         starts_at: string;
         tour_mode?: TourMode;
       } | null>(
-        (cols) => supabaseAdmin.from("tour_slots").select(cols).eq("id", data.slotId!).maybeSingle(),
+        (cols) =>
+          supabaseAdmin.from("tour_slots").select(cols).eq("id", data.slotId!).maybeSingle(),
         "owner_id, listing_id, starts_at, tour_mode",
         "owner_id, listing_id, starts_at",
       );
@@ -260,7 +263,10 @@ export const bookTour = createServerFn({ method: "POST" })
     const loose = context.supabase as unknown as import("@supabase/supabase-js").SupabaseClient;
     let res = await loose
       .from("tour_bookings")
-      .insert({ ...baseRow, ...(mode === "video" ? { tour_mode: "video" } : {}) } as Record<string, unknown>)
+      .insert({ ...baseRow, ...(mode === "video" ? { tour_mode: "video" } : {}) } as Record<
+        string,
+        unknown
+      >)
       .select(BOOKING_COLS_EXT)
       .single();
     if (res.error && isMissingColumn(res.error)) {
@@ -379,7 +385,9 @@ export const setBookingStatus = createServerFn({ method: "POST" })
         senderId: context.userId,
         body:
           notify.tourMessageBody(data.status, info) +
-          (data.status === "confirmed" && meetingUrl ? `\n🎥 Join the video tour: ${meetingUrl}` : ""),
+          (data.status === "confirmed" && meetingUrl
+            ? `\n🎥 Join the video tour: ${meetingUrl}`
+            : ""),
       });
       await notify.notifyTourEvent({ event: data.status, booking: info, actorId: context.userId });
     }

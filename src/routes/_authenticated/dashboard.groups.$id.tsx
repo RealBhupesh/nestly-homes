@@ -66,7 +66,9 @@ function GroupPage() {
       setData(r);
       if (!r.unavailable) {
         setShares(
-          Object.fromEntries(r.members.map((m) => [m.user_id, m.share_pct == null ? "" : String(m.share_pct)])),
+          Object.fromEntries(
+            r.members.map((m) => [m.user_id, m.share_pct == null ? "" : String(m.share_pct)]),
+          ),
         );
       }
     } catch (e) {
@@ -78,8 +80,10 @@ function GroupPage() {
     load();
     const ch = supabase.channel(`rent-group-${id}`);
     for (const table of ["rent_group_votes", "rent_group_shortlist", "rent_group_members"]) {
-      ch.on("postgres_changes", { event: "*", schema: "public", table, filter: `group_id=eq.${id}` }, () =>
-        load(),
+      ch.on(
+        "postgres_changes",
+        { event: "*", schema: "public", table, filter: `group_id=eq.${id}` },
+        () => load(),
       );
     }
     ch.subscribe();
@@ -246,12 +250,15 @@ function GroupPage() {
                     placeholder="auto"
                     value={shares[m.user_id] ?? ""}
                     onChange={(e) =>
-                      setShares((p) => ({ ...p, [m.user_id]: e.target.value.replace(/[^\d.]/g, "") }))
+                      setShares((p) => ({
+                        ...p,
+                        [m.user_id]: e.target.value.replace(/[^\d.]/g, ""),
+                      }))
                     }
                     className="h-9 w-16 rounded-lg border border-ink/10 bg-background px-2 text-right text-[13px] text-ink disabled:opacity-70"
                   />
                   <span className="text-[12px] text-ink/50">%</span>
-                  {(isLeader && m.user_id !== data.me.user_id) && (
+                  {isLeader && m.user_id !== data.me.user_id && (
                     <button
                       type="button"
                       aria-label={`Remove ${m.first_name}`}
@@ -303,7 +310,9 @@ function GroupPage() {
           <section className="rounded-2xl border border-ink/[0.08] bg-card p-4">
             <h2 className="mb-1 text-[13px] font-semibold text-ink">Invite people</h2>
             {full ? (
-              <p className="text-[12.5px] text-ink/60">This group is full ({MAX_GROUP_MEMBERS} people).</p>
+              <p className="text-[12.5px] text-ink/60">
+                This group is full ({MAX_GROUP_MEMBERS} people).
+              </p>
             ) : (
               <form
                 onSubmit={(e) => {
@@ -341,7 +350,11 @@ function GroupPage() {
                   disabled={busy === "invite"}
                   className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-ink text-[13px] font-semibold text-background hover:brightness-110 disabled:opacity-50"
                 >
-                  {busy === "invite" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
+                  {busy === "invite" ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
                   Create & copy invite link
                 </button>
               </form>
@@ -351,7 +364,8 @@ function GroupPage() {
                 {data.invites.map((inv) => (
                   <li key={inv.id} className="flex items-center gap-2 text-[12px] text-ink/65">
                     <span className="min-w-0 flex-1 truncate">
-                      {inv.email ?? "Link"} · expires {new Date(inv.expires_at).toLocaleDateString()}
+                      {inv.email ?? "Link"} · expires{" "}
+                      {new Date(inv.expires_at).toLocaleDateString()}
                     </span>
                     <button
                       type="button"
@@ -362,7 +376,11 @@ function GroupPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => act(`rev-${inv.id}`, () => revoke({ data: { groupId: id, inviteId: inv.id } }))}
+                      onClick={() =>
+                        act(`rev-${inv.id}`, () =>
+                          revoke({ data: { groupId: id, inviteId: inv.id } }),
+                        )
+                      }
                       className="font-medium text-ink/50 hover:text-ink"
                     >
                       Revoke
@@ -419,7 +437,11 @@ function ShortlistCard({
     <li className="overflow-hidden rounded-2xl border border-ink/[0.08] bg-card">
       <div className="flex gap-3 p-4">
         {s.cover_photo_url ? (
-          <img src={s.cover_photo_url} alt="" className="h-20 w-24 shrink-0 rounded-xl object-cover" />
+          <img
+            src={s.cover_photo_url}
+            alt=""
+            className="h-20 w-24 shrink-0 rounded-xl object-cover"
+          />
         ) : (
           <div className="h-20 w-24 shrink-0 rounded-xl bg-muted" />
         )}
@@ -465,7 +487,9 @@ function ShortlistCard({
           disabled={busy === `vote-${s.listing_id}`}
           onClick={() => onVote(s.my_vote === 1 ? 0 : 1)}
           className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[12.5px] ${
-            s.my_vote === 1 ? "border-emerald-600 bg-emerald-600 text-white" : "border-ink/12 text-ink"
+            s.my_vote === 1
+              ? "border-emerald-600 bg-emerald-600 text-white"
+              : "border-ink/12 text-ink"
           }`}
         >
           <ThumbsUp className="h-3.5 w-3.5" /> {s.up}
@@ -499,7 +523,9 @@ function ShortlistCard({
               Message owner as group
             </button>
           ) : (
-            <span className="text-[11.5px] text-ink/50">The group leader can message the owner</span>
+            <span className="text-[11.5px] text-ink/50">
+              The group leader can message the owner
+            </span>
           ))}
         <button
           type="button"
