@@ -138,7 +138,10 @@ export const endBoostAdmin = createServerFn({ method: "POST" })
     // ends_at must stay > starts_at (CHECK); a future-start boost is shortened to 1 minute.
     const start = new Date(boost.starts_at);
     const end = start > now ? new Date(start.getTime() + 60_000) : now;
-    const u = await db.from("featured_boosts").update({ ends_at: end.toISOString() }).eq("id", boost.id);
+    const u = await db
+      .from("featured_boosts")
+      .update({ ends_at: end.toISOString() })
+      .eq("id", boost.id);
     if (u.error) throw dbError(u.error);
     if (data.markRefunded && boost.payment_id) {
       await db.from("payments").update({ status: "refunded" }).eq("id", boost.payment_id);

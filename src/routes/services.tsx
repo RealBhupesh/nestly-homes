@@ -92,9 +92,9 @@ function ServicesPage() {
         ))}
       </ul>
       <p className="text-[12.5px] leading-relaxed text-ink/50">
-        Partner links may earn Nestly a referral fee; that
-        never changes what you pay. Services are provided by independent businesses, not by
-        Nestly. Deposit protection will only launch with a regulated escrow partner.
+        Partner links may earn Nestly a referral fee; that never changes what you pay. Services are
+        provided by independent businesses, not by Nestly. Deposit protection will only launch with
+        a regulated escrow partner.
       </p>
     </InfoPage>
   );
@@ -124,7 +124,11 @@ function RequestForm({ service: s, onDone }: { service: ServiceDef; onDone: () =
     return (
       <div className="mt-4 rounded-xl bg-muted/50 p-4 text-[14px] text-ink/70">
         Please{" "}
-        <Link to="/auth" search={{ redirect: "/services" }} className="font-medium text-coral hover:underline">
+        <Link
+          to="/auth"
+          search={{ redirect: "/services" }}
+          className="font-medium text-coral hover:underline"
+        >
           sign in
         </Link>{" "}
         so we can keep track of your request.
@@ -169,27 +173,73 @@ function RequestForm({ service: s, onDone }: { service: ServiceDef; onDone: () =
 
   const id = `svc-${s.id}`;
   return (
-    <form onSubmit={onSubmit} className="mt-5 grid gap-4 border-t border-ink/10 pt-5 sm:grid-cols-2">
+    <form
+      onSubmit={onSubmit}
+      className="mt-5 grid gap-4 border-t border-ink/10 pt-5 sm:grid-cols-2"
+    >
       <Field label="City" htmlFor={`${id}-city`}>
-        <input id={`${id}-city`} required maxLength={80} className={inputCls} value={f.city} onChange={(e) => set("city", e.target.value)} />
+        <input
+          id={`${id}-city`}
+          required
+          maxLength={80}
+          className={inputCls}
+          value={f.city}
+          onChange={(e) => set("city", e.target.value)}
+        />
       </Field>
       <Field label="Area (optional)" htmlFor={`${id}-area`}>
-        <input id={`${id}-area`} maxLength={120} placeholder="e.g. Baner" className={inputCls} value={f.area} onChange={(e) => set("area", e.target.value)} />
+        <input
+          id={`${id}-area`}
+          maxLength={120}
+          placeholder="e.g. Baner"
+          className={inputCls}
+          value={f.area}
+          onChange={(e) => set("area", e.target.value)}
+        />
       </Field>
       {s.wantsDate && (
         <Field label="Preferred date (optional)" htmlFor={`${id}-date`}>
-          <input id={`${id}-date`} type="date" className={inputCls} value={f.preferredDate} onChange={(e) => set("preferredDate", e.target.value)} />
+          <input
+            id={`${id}-date`}
+            type="date"
+            className={inputCls}
+            value={f.preferredDate}
+            onChange={(e) => set("preferredDate", e.target.value)}
+          />
         </Field>
       )}
       <Field label="Phone" htmlFor={`${id}-phone`}>
-        <input id={`${id}-phone`} type="tel" inputMode="tel" maxLength={20} placeholder="+91 98xxxxxxxx" className={inputCls} value={f.contactPhone} onChange={(e) => set("contactPhone", e.target.value)} />
+        <input
+          id={`${id}-phone`}
+          type="tel"
+          inputMode="tel"
+          maxLength={20}
+          placeholder="+91 98xxxxxxxx"
+          className={inputCls}
+          value={f.contactPhone}
+          onChange={(e) => set("contactPhone", e.target.value)}
+        />
       </Field>
       <Field label="Email" htmlFor={`${id}-email`}>
-        <input id={`${id}-email`} type="email" className={inputCls} value={f.contactEmail} onChange={(e) => set("contactEmail", e.target.value)} />
+        <input
+          id={`${id}-email`}
+          type="email"
+          className={inputCls}
+          value={f.contactEmail}
+          onChange={(e) => set("contactEmail", e.target.value)}
+        />
       </Field>
       <div className="sm:col-span-2">
         <Field label="Details" htmlFor={`${id}-notes`}>
-          <textarea id={`${id}-notes`} rows={3} maxLength={2000} placeholder={s.detailsPrompt} className={inputCls} value={f.notes} onChange={(e) => set("notes", e.target.value)} />
+          <textarea
+            id={`${id}-notes`}
+            rows={3}
+            maxLength={2000}
+            placeholder={s.detailsPrompt}
+            className={inputCls}
+            value={f.notes}
+            onChange={(e) => set("notes", e.target.value)}
+          />
         </Field>
       </div>
       {/* Honeypot: hidden from people and assistive tech. */}

@@ -67,7 +67,14 @@ function RentReceipt() {
 
   const bucket = receiptPeriods(kind, fy).find((b) => b.key === key);
   if (!bucket) return <Shell>That receipt period doesn't exist.</Shell>;
-  return <ReceiptBody tenancy={data.tenancy} payments={data.payments} label={bucket.label} months={bucket.months} />;
+  return (
+    <ReceiptBody
+      tenancy={data.tenancy}
+      payments={data.payments}
+      label={bucket.label}
+      months={bucket.months}
+    />
+  );
 }
 
 function ReceiptBody({
@@ -152,7 +159,8 @@ function ReceiptBody({
 
         {missing.length > 0 && (
           <p className="mt-3 text-[12px] text-ink/55">
-            Not included (no landlord-confirmed payment recorded): {missing.map(periodLabel).join(", ")}.
+            Not included (no landlord-confirmed payment recorded):{" "}
+            {missing.map(periodLabel).join(", ")}.
           </p>
         )}
 
@@ -160,7 +168,11 @@ function ReceiptBody({
           <div>
             <p className="text-ink/50">Landlord</p>
             <p className="font-medium">{t.landlord_name}</p>
-            <p>PAN: {t.owner_pan ?? (panLikelyNeeded(t.rent) ? "not provided" : "not required / not provided")}</p>
+            <p>
+              PAN:{" "}
+              {t.owner_pan ??
+                (panLikelyNeeded(t.rent) ? "not provided" : "not required / not provided")}
+            </p>
           </div>
           <div className="sm:text-right">
             <div className="ml-auto mt-8 h-px w-48 bg-ink/40 sm:ml-auto" />
@@ -191,7 +203,9 @@ function ReceiptBody({
               claims.
             </p>
           )}
-          <p>This is not tax advice. Check your employer's HRA requirements or ask a tax adviser.</p>
+          <p>
+            This is not tax advice. Check your employer's HRA requirements or ask a tax adviser.
+          </p>
         </footer>
       </article>
     </Shell>

@@ -57,20 +57,7 @@ export function fyLabel(fyStartYear: number): string {
   return `FY ${fyStartYear}-${String((fyStartYear + 1) % 100).padStart(2, "0")}`;
 }
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function periodLabel(p: string): string {
   const { year, month } = parsePeriod(p);

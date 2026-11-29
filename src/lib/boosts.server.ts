@@ -180,7 +180,9 @@ export async function reconcileFeatured(
       return { unavailable: true, featured: 0, unfeatured: 0, skipped: 0 };
     throw active.error;
   }
-  const activeIds = new Set((active.data ?? []).map((r) => (r as { listing_id: string }).listing_id));
+  const activeIds = new Set(
+    (active.data ?? []).map((r) => (r as { listing_id: string }).listing_id),
+  );
 
   let featured = 0;
   if (activeIds.size) {
@@ -198,7 +200,11 @@ export async function reconcileFeatured(
     }
   }
 
-  const currentlyFeatured = await db.from("listings").select("id").eq("is_featured", true).limit(5000);
+  const currentlyFeatured = await db
+    .from("listings")
+    .select("id")
+    .eq("is_featured", true)
+    .limit(5000);
   if (currentlyFeatured.error) throw currentlyFeatured.error;
   const candidates = (currentlyFeatured.data ?? [])
     .map((r) => (r as { id: string }).id)

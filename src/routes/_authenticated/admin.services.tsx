@@ -55,7 +55,10 @@ function AdminServices() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, service]);
 
-  async function patch(r: ServiceRequestRow, p: { status?: ServiceRequestStatus; adminNote?: string | null }) {
+  async function patch(
+    r: ServiceRequestRow,
+    p: { status?: ServiceRequestStatus; adminNote?: string | null },
+  ) {
     setBusyId(r.id);
     try {
       await update({ data: { id: r.id, ...p } });
@@ -63,7 +66,11 @@ function AdminServices() {
         (prev ?? [])
           .map((x) =>
             x.id === r.id
-              ? { ...x, ...(p.status ? { status: p.status } : {}), ...(p.adminNote !== undefined ? { admin_note: p.adminNote } : {}) }
+              ? {
+                  ...x,
+                  ...(p.status ? { status: p.status } : {}),
+                  ...(p.adminNote !== undefined ? { admin_note: p.adminNote } : {}),
+                }
               : x,
           )
           .filter((x) => status === "all" || x.status === status),
@@ -137,7 +144,9 @@ function AdminServices() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink/60">
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${STATUS_STYLE[r.status]}`}>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${STATUS_STYLE[r.status]}`}
+                  >
                     {r.status}
                   </span>
                   <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-ink">
@@ -152,12 +161,18 @@ function AdminServices() {
                 </p>
                 <p className="text-[13px] text-ink/70">
                   {r.contact_phone && (
-                    <a href={`tel:${r.contact_phone}`} className="mr-3 underline-offset-2 hover:underline">
+                    <a
+                      href={`tel:${r.contact_phone}`}
+                      className="mr-3 underline-offset-2 hover:underline"
+                    >
                       {r.contact_phone}
                     </a>
                   )}
                   {r.contact_email && (
-                    <a href={`mailto:${r.contact_email}`} className="underline-offset-2 hover:underline">
+                    <a
+                      href={`mailto:${r.contact_email}`}
+                      className="underline-offset-2 hover:underline"
+                    >
                       {r.contact_email}
                     </a>
                   )}

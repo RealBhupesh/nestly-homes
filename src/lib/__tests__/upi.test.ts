@@ -31,9 +31,9 @@ describe("formatUpiAmount", () => {
 
 describe("buildUpiLink", () => {
   it("builds the NPCI upi://pay URI", () => {
-    expect(buildUpiLink({ vpa: "ravi@ybl", name: "Ravi", amount: 15000, note: "Rent 2026-11" })).toBe(
-      "upi://pay?pa=ravi%40ybl&pn=Ravi&am=15000.00&cu=INR&tn=Rent%202026-11",
-    );
+    expect(
+      buildUpiLink({ vpa: "ravi@ybl", name: "Ravi", amount: 15000, note: "Rent 2026-11" }),
+    ).toBe("upi://pay?pa=ravi%40ybl&pn=Ravi&am=15000.00&cu=INR&tn=Rent%202026-11");
   });
   it("URL-encodes names and notes, including RFC 3986 reserved chars", () => {
     const link = buildUpiLink({

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { CalendarPlus, Check, Loader2, Plus, Trash2, X } from "lucide-react";
+import { CalendarPlus, Check, Loader2, Plus, Trash2, Video, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -12,6 +12,7 @@ import {
   listOwnerSlots,
   setBookingStatus,
   type TourBookingWithTime,
+  type TourMode,
   type TourSlotRow,
 } from "@/lib/tours.functions";
 import { buildIcs, downloadIcs } from "@/lib/ics";
@@ -51,6 +52,28 @@ function when(b: TourBookingWithTime) {
   });
 }
 
+function VideoBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-teal/10 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-teal">
+      <Video className="h-3 w-3" aria-hidden /> Video
+    </span>
+  );
+}
+
+function JoinLink({ b }: { b: TourBookingWithTime }) {
+  if (b.tour_mode !== "video" || b.status !== "confirmed" || !b.meeting_url) return null;
+  return (
+    <a
+      href={b.meeting_url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-teal px-3.5 text-[12.5px] font-semibold text-background hover:brightness-110"
+    >
+      <Video className="h-3.5 w-3.5" /> Join video tour
+    </a>
+  );
+}
+
 function ToursPage() {
   const { user } = useAuth();
   const [tab, setTab] = useState<Tab>("requests");
@@ -71,6 +94,7 @@ function ToursPage() {
   const [date, setDate] = useState("");
   const [times, setTimes] = useState<string[]>(["10:00"]);
   const [capacity, setCapacity] = useState(1);
+  const [mode, setMode] = useState<TourMode>("in_person");
   const [saving, setSaving] = useState(false);
 
   async function refresh() {
@@ -117,8 +141,12 @@ function ToursPage() {
   async function act(id: string, status: "confirmed" | "declined" | "completed" | "cancelled") {
     setBusyId(id);
     try {
-      await changeStatus({ data: { bookingId: id, status } });
-      setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)));
+      const res = await changeStatus({ data: { bookingId: id, status } });
+      setBookings((prev) =>
+        prev.map((b) =>
+          b.id === id ? { ...b, status, meeting_url: res.meetingUrl ?? b.meeting_url } : b,
+        ),
+      );
       toast.success(`Tour ${status}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not update");
@@ -136,8 +164,14 @@ function ToursPage() {
       `nestly-tour-${b.id.slice(0, 8)}`,
       buildIcs({
         uid: b.id,
-        title: `Property visit — ${b.listing_title ?? titleFor(b.listing_id)}`,
-        description: b.note ?? "Visit arranged through Nestly.",
+        title: `${b.tour_mode === "video" ? "Video tour" : "Property visit"} — ${b.listing_title ?? titleFor(b.listing_id)}`,
+        description: [
+          b.note ?? (b.tour_mode === "video" ? "Video tour arranged through Nestly." : "Visit arranged through Nestly."),
+          b.meeting_url ? `Join: ${b.meeting_url}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        location: b.meeting_url ?? undefined,
         start,
         end,
       }),
@@ -161,6 +195,7 @@ function ToursPage() {
               startsAt: start.toISOString(),
               endsAt: new Date(start.getTime() + 30 * 60000).toISOString(),
               capacity,
+              mode,
             };
           }),
         },
@@ -233,8 +268,9 @@ function ToursPage() {
                         <p className="truncate text-[14px] font-semibold text-ink">
                           {b.listing_title ?? titleFor(b.listing_id)}
                         </p>
-                        <p className="mt-0.5 text-[13px] text-ink/60">
+                        <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[13px] text-ink/60">
                           {when(b)} · {b.party_size} {b.party_size === 1 ? "person" : "people"}
+                          {b.tour_mode === "video" && <VideoBadge />}
                         </p>
                         {b.seeker_phone && (
                           <p className="mt-0.5 text-[12.5px] text-ink/55">{b.seeker_phone}</p>
@@ -270,6 +306,7 @@ function ToursPage() {
                       )}
                       {b.status === "confirmed" && (
                         <>
+                          <JoinLink b={b} />
                           <button
                             type="button"
                             onClick={() => calendarFor(b)}
@@ -313,9 +350,13 @@ function ToursPage() {
                       <p className="truncate text-[14px] font-semibold text-ink">
                         {b.listing_title ?? "Listing"}
                       </p>
-                      <p className="mt-0.5 text-[13px] text-ink/60">{when(b)}</p>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[13px] text-ink/60">
+                        {when(b)}
+                        {b.tour_mode === "video" && <VideoBadge />}
+                      </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <JoinLink b={b} />
                       <span
                         className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider ${STATUS_STYLE[b.status]}`}
                       >
@@ -419,6 +460,38 @@ function ToursPage() {
                 <Plus className="h-3.5 w-3.5" /> Add another time
               </button>
             </div>
+            <fieldset>
+              <legend className="text-[12px] font-semibold uppercase tracking-wider text-ink/45">
+                Tour type
+              </legend>
+              <div className="mt-1 grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ["in_person", "In person"],
+                    ["video", "Video call"],
+                  ] as const
+                ).map(([v, l]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={mode === v}
+                    onClick={() => setMode(v)}
+                    className={`h-10 rounded-xl border text-[13px] font-medium transition ${
+                      mode === v
+                        ? "border-ink bg-ink text-background"
+                        : "border-ink/10 bg-background text-ink hover:border-ink/35"
+                    }`}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+              {mode === "video" && (
+                <p className="mt-1.5 text-[12px] text-ink/55">
+                  A private Jitsi Meet link is created when you confirm a booking.
+                </p>
+              )}
+            </fieldset>
             <label className="block">
               <span className="text-[12px] font-semibold uppercase tracking-wider text-ink/45">
                 Capacity per slot
@@ -465,8 +538,9 @@ function ToursPage() {
                           minute: "2-digit",
                         })}
                       </p>
-                      <p className="truncate text-[12.5px] text-ink/55">
+                      <p className="flex items-center gap-1.5 truncate text-[12.5px] text-ink/55">
                         {titleFor(s.listing_id)} · up to {s.capacity}
+                        {s.tour_mode === "video" && <VideoBadge />}
                       </p>
                     </div>
                     <button

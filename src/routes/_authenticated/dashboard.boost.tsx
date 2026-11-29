@@ -120,7 +120,10 @@ function BoostPage() {
       />
 
       {loadError && (
-        <p role="alert" className="rounded-2xl border border-coral/30 bg-coral/5 p-4 text-sm text-coral">
+        <p
+          role="alert"
+          className="rounded-2xl border border-coral/30 bg-coral/5 p-4 text-sm text-coral"
+        >
           {loadError}
         </p>
       )}
@@ -128,11 +131,13 @@ function BoostPage() {
 
       {data && !data.paymentsEnabled && (
         <ComingSoon title="Payments aren't enabled yet">
-          Boosts will be available once online payments are switched on. Your listings stay live
-          in the meantime.
+          Boosts will be available once online payments are switched on. Your listings stay live in
+          the meantime.
         </ComingSoon>
       )}
-      {data && data.paymentsEnabled && data.unavailable && <ComingSoon title="Boosts are coming soon" />}
+      {data && data.paymentsEnabled && data.unavailable && (
+        <ComingSoon title="Boosts are coming soon" />
+      )}
 
       {data && data.paymentsEnabled && !data.unavailable && (
         <section className="grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -204,9 +209,8 @@ function BoostPage() {
                 ))}
               </div>
               <p className="mt-2 text-[11.5px] text-ink/45">
-                {PRICES_INCLUDE_GST ? "Prices include applicable taxes." : "Prices exclude GST."}{" "}
-                If the listing is already boosted, the new days are added after the current boost
-                ends.
+                {PRICES_INCLUDE_GST ? "Prices include applicable taxes." : "Prices exclude GST."} If
+                the listing is already boosted, the new days are added after the current boost ends.
               </p>
             </div>
           </div>
@@ -228,7 +232,11 @@ function BoostPage() {
               </div>
             </dl>
             <button onClick={pay} disabled={!selected || busy} className={`${primaryBtn} w-full`}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {busy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles className="h-4 w-4" />
+              )}
               Pay securely with Razorpay
             </button>
             <p className="text-[11.5px] leading-snug text-ink/45">
@@ -247,7 +255,10 @@ function BoostPage() {
                 {data.boosts.map((b) => {
                   const active = new Date(b.ends_at).getTime() > Date.now();
                   return (
-                    <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]">
+                    <li
+                      key={b.id}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]"
+                    >
                       <span className="min-w-0">
                         <span className="text-ink">{b.listing_title ?? "Listing"}</span>
                         <span className="ml-2 text-ink/45">
@@ -276,7 +287,10 @@ function BoostPage() {
               <h2 className="text-[15px] font-semibold text-ink">Payments & receipts</h2>
               <ul className="mt-3 divide-y divide-border/70 rounded-2xl border border-border/70 bg-card">
                 {data.payments.map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]">
+                  <li
+                    key={p.id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]"
+                  >
                     <span className="min-w-0">
                       <span className="text-ink">
                         {p.metadata?.listingTitle ?? "Boost"} · {formatPaise(p.amount_paise)}

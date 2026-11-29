@@ -61,7 +61,11 @@ function claimsEmail(ctx: { claims?: unknown }): string | null {
 
 async function loadTenancy(id: string): Promise<TenancyRow> {
   const db = await getAdminDb();
-  const { data, error } = await db.from("tenancies").select(TENANCY_COLS).eq("id", id).maybeSingle();
+  const { data, error } = await db
+    .from("tenancies")
+    .select(TENANCY_COLS)
+    .eq("id", id)
+    .maybeSingle();
   if (error) throw dbError(error);
   if (!data) throw new Error("Tenancy not found.");
   return data as unknown as TenancyRow;
@@ -132,7 +136,11 @@ export const getTenancy = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => z.object({ tenancyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = await getAdminDb();
-    const probe = await db.from("tenancies").select(TENANCY_COLS).eq("id", data.tenancyId).maybeSingle();
+    const probe = await db
+      .from("tenancies")
+      .select(TENANCY_COLS)
+      .eq("id", data.tenancyId)
+      .maybeSingle();
     if (probe.error) {
       if (isMissingRelation(probe.error)) return { unavailable: true as const };
       throw dbError(probe.error);
@@ -426,7 +434,9 @@ export const claimTenancy = createServerFn({ method: "POST" })
     if (t.tenant_id) throw new Error("This invite has already been accepted.");
     const { timingSafeEqualStr } = await import("@/lib/razorpay");
     if (!t.invite_token || !timingSafeEqualStr(t.invite_token, data.token))
-      throw new Error("This invite link is invalid or has expired. Ask your landlord to resend it.");
+      throw new Error(
+        "This invite link is invalid or has expired. Ask your landlord to resend it.",
+      );
     const email = claimsEmail(context);
     if (!email || email !== t.tenant_email.toLowerCase())
       throw new Error(

@@ -24,9 +24,8 @@ interface Row {
 }
 
 async function run(request: Request): Promise<Response> {
-  const { isCronAuthorized, jsonResponse, getAdminDb, isMissingRelation } = await import(
-    "@/lib/money-db"
-  );
+  const { isCronAuthorized, jsonResponse, getAdminDb, isMissingRelation } =
+    await import("@/lib/money-db");
   if (!(await isCronAuthorized(request))) {
     if (!process.env.CRON_SECRET) console.error("[rent-reminders] CRON_SECRET is not set.");
     return jsonResponse({ error: "Unauthorized" }, 401);

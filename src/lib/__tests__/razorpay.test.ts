@@ -41,7 +41,12 @@ describe("verifyPaymentSignature", () => {
   });
   it("accepts uppercase hex", async () => {
     expect(
-      await verifyPaymentSignature({ orderId, paymentId, signature: good.toUpperCase(), keySecret }),
+      await verifyPaymentSignature({
+        orderId,
+        paymentId,
+        signature: good.toUpperCase(),
+        keySecret,
+      }),
     ).toBe(true);
   });
   it("rejects a tampered payment id", async () => {
@@ -58,9 +63,9 @@ describe("verifyPaymentSignature", () => {
     expect(await verifyPaymentSignature({ orderId, paymentId, signature: "", keySecret })).toBe(
       false,
     );
-    expect(await verifyPaymentSignature({ orderId, paymentId, signature: good, keySecret: "" })).toBe(
-      false,
-    );
+    expect(
+      await verifyPaymentSignature({ orderId, paymentId, signature: good, keySecret: "" }),
+    ).toBe(false);
   });
 });
 

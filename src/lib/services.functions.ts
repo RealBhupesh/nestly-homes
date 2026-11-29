@@ -35,7 +35,8 @@ function safeHttpsUrl(raw: string | undefined): string | null {
 export const getServicePartnerLinks = createServerFn({ method: "GET" }).handler(
   async (): Promise<Record<ServiceId, string | null>> => {
     const out = {} as Record<ServiceId, string | null>;
-    for (const s of SERVICES) out[s.id] = s.partnerEnv ? safeHttpsUrl(serverEnv(s.partnerEnv)) : null;
+    for (const s of SERVICES)
+      out[s.id] = s.partnerEnv ? safeHttpsUrl(serverEnv(s.partnerEnv)) : null;
     return out;
   },
 );
@@ -165,19 +166,25 @@ export const listServiceRequestsAdmin = createServerFn({ method: "GET" })
       })
       .parse(input ?? {}),
   )
-  .handler(async ({ data, context }): Promise<{ unavailable: boolean; rows: ServiceRequestRow[] }> => {
-    await assertAdmin(context);
-    const db = await getAdminDb();
-    let q = db.from("service_requests").select("*").order("created_at", { ascending: false }).limit(300);
-    if (data.status !== "all") q = q.eq("status", data.status);
-    if (data.service !== "all") q = q.eq("service", data.service);
-    const { data: rows, error } = await q;
-    if (error) {
-      if (isMissingRelation(error)) return { unavailable: true, rows: [] };
-      throw dbError(error);
-    }
-    return { unavailable: false, rows: (rows ?? []) as ServiceRequestRow[] };
-  });
+  .handler(
+    async ({ data, context }): Promise<{ unavailable: boolean; rows: ServiceRequestRow[] }> => {
+      await assertAdmin(context);
+      const db = await getAdminDb();
+      let q = db
+        .from("service_requests")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(300);
+      if (data.status !== "all") q = q.eq("status", data.status);
+      if (data.service !== "all") q = q.eq("service", data.service);
+      const { data: rows, error } = await q;
+      if (error) {
+        if (isMissingRelation(error)) return { unavailable: true, rows: [] };
+        throw dbError(error);
+      }
+      return { unavailable: false, rows: (rows ?? []) as ServiceRequestRow[] };
+    },
+  );
 
 export const updateServiceRequestAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

@@ -65,7 +65,10 @@ function AdminPayments() {
 
   async function onEnd(boostId: string, hasPayment: boolean) {
     const refunded =
-      hasPayment && window.confirm("Also mark the linked payment as refunded? (Issue the refund in the Razorpay dashboard first.)");
+      hasPayment &&
+      window.confirm(
+        "Also mark the linked payment as refunded? (Issue the refund in the Razorpay dashboard first.)",
+      );
     if (!window.confirm("End this boost now?")) return;
     try {
       await end({ data: { boostId, markRefunded: refunded } });
@@ -150,7 +153,10 @@ function AdminPayments() {
                   className="mt-1 block w-24 rounded-full border border-border/70 bg-background px-3 py-1.5 text-[13px] text-ink"
                 />
               </label>
-              <button disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-[12px] font-medium text-cream disabled:opacity-50">
+              <button
+                disabled={busy}
+                className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-[12px] font-medium text-cream disabled:opacity-50"
+              >
                 {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Grant
               </button>
             </form>
@@ -167,9 +173,16 @@ function AdminPayments() {
             ) : (
               <ul className="mt-2 divide-y divide-border/70 rounded-2xl border border-border/70 bg-card">
                 {data.activeBoosts.map((b) => (
-                  <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]">
+                  <li
+                    key={b.id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]"
+                  >
                     <span className="min-w-0">
-                      <Link to="/listing/$id" params={{ id: b.listing_id }} className="text-ink hover:underline">
+                      <Link
+                        to="/listing/$id"
+                        params={{ id: b.listing_id }}
+                        className="text-ink hover:underline"
+                      >
                         {b.listing_title ?? b.listing_id}
                       </Link>
                       <span className="ml-2 text-ink/45">
@@ -219,13 +232,17 @@ function AdminPayments() {
                         </td>
                         <td className="px-3 py-2">{formatPaise(p.amount_paise)}</td>
                         <td className="px-3 py-2">
-                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${STATUS_STYLE[p.status] ?? ""}`}>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${STATUS_STYLE[p.status] ?? ""}`}
+                          >
                             {p.status}
                           </span>
                         </td>
                         <td className="px-3 py-2 font-mono text-[11px] text-ink/60">
                           {p.razorpay_order_id}
-                          {p.razorpay_payment_id && <span className="block">{p.razorpay_payment_id}</span>}
+                          {p.razorpay_payment_id && (
+                            <span className="block">{p.razorpay_payment_id}</span>
+                          )}
                         </td>
                       </tr>
                     ))}

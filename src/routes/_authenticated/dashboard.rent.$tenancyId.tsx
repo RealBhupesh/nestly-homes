@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { QRCodeSVG } from "qrcode.react";
 import { Check, Copy, Loader2, Mail, Printer, Smartphone, X } from "lucide-react";
@@ -115,7 +115,10 @@ function TenancyPage() {
     return (
       <div className="space-y-4">
         {back}
-        <p role="alert" className="rounded-2xl border border-coral/30 bg-coral/5 p-4 text-sm text-coral">
+        <p
+          role="alert"
+          className="rounded-2xl border border-coral/30 bg-coral/5 p-4 text-sm text-coral"
+        >
           {error}
         </p>
       </div>
@@ -174,7 +177,7 @@ function TenancyDetail({
   tenancy: TenancyRow;
   payments: RentPaymentRow[];
   onChange: () => Promise<void>;
-  back: React.ReactNode;
+  back: ReactNode;
 }) {
   const pending = payments.filter((p) => !p.confirmed_by_owner);
   return (
@@ -215,7 +218,8 @@ function TenancyDetail({
 function suggestPeriod(t: TenancyRow, payments: RentPaymentRow[]): string {
   const start = periodOfDate(t.start_date);
   const nextMonth = addMonths(periodOfDate(new Date()), 1);
-  const end = t.end_date && periodOfDate(t.end_date) < nextMonth ? periodOfDate(t.end_date) : nextMonth;
+  const end =
+    t.end_date && periodOfDate(t.end_date) < nextMonth ? periodOfDate(t.end_date) : nextMonth;
   const done = new Set(payments.map((p) => p.period));
   const open = periodRange(start, end).filter((p) => !done.has(p));
   return open[0] ?? end;
@@ -224,7 +228,8 @@ function suggestPeriod(t: TenancyRow, payments: RentPaymentRow[]): string {
 function periodOptions(t: TenancyRow): string[] {
   const start = periodOfDate(t.start_date);
   const nextMonth = addMonths(periodOfDate(new Date()), 1);
-  const end = t.end_date && periodOfDate(t.end_date) < nextMonth ? periodOfDate(t.end_date) : nextMonth;
+  const end =
+    t.end_date && periodOfDate(t.end_date) < nextMonth ? periodOfDate(t.end_date) : nextMonth;
   return periodRange(start, end).reverse();
 }
 
@@ -259,7 +264,12 @@ function PayRentCard({
       <div className="mt-4 grid gap-6 md:grid-cols-[1fr_auto]">
         <div className="space-y-4">
           <Field label="Month" htmlFor="pay-period">
-            <select id="pay-period" className={inputCls} value={period} onChange={(e) => setPeriod(e.target.value)}>
+            <select
+              id="pay-period"
+              className={inputCls}
+              value={period}
+              onChange={(e) => setPeriod(e.target.value)}
+            >
               {periodOptions(t).map((p) => (
                 <option key={p} value={p}>
                   {periodLabel(p)} (due {fmtDate(dueDateFor(p, t.due_day))})
@@ -271,14 +281,16 @@ function PayRentCard({
           {existing ? (
             <p className="rounded-xl bg-muted/60 p-3 text-[13px] text-ink/70">
               Recorded {formatInr(existing.amount)} on {fmtDate(existing.paid_on)} ·{" "}
-              {existing.confirmed_by_owner ? "confirmed by your landlord" : "waiting for your landlord to confirm"}
+              {existing.confirmed_by_owner
+                ? "confirmed by your landlord"
+                : "waiting for your landlord to confirm"}
             </p>
           ) : link ? (
             <>
               <p className="text-[13px] text-ink/65">
                 Pay <strong className="text-ink">{formatInr(t.rent)}</strong> to{" "}
-                <strong className="text-ink">{t.landlord_name}</strong> ({t.owner_upi_id}). The money
-                goes straight to your landlord; Nestly never holds it.
+                <strong className="text-ink">{t.landlord_name}</strong> ({t.owner_upi_id}). The
+                money goes straight to your landlord; Nestly never holds it.
               </p>
               <a href={link} className={`${primaryBtn} md:hidden`}>
                 <Smartphone className="h-4 w-4" /> Open UPI app
@@ -326,7 +338,9 @@ function RecordPaymentCard(props: {
   return (
     <section className="rounded-2xl border border-border/70 bg-card p-5 sm:p-6">
       <h2 className="text-[15px] font-semibold text-ink">Record a payment you received</h2>
-      <p className="mt-1 text-[12.5px] text-ink/55">Payments you record are confirmed automatically.</p>
+      <p className="mt-1 text-[12.5px] text-ink/55">
+        Payments you record are confirmed automatically.
+      </p>
       <div className="mt-4">
         <RecordPaymentForm
           tenancy={props.tenancy}
@@ -380,7 +394,11 @@ function RecordPaymentForm({
           reference: reference.trim() || null,
         },
       });
-      toast.success(role === "owner" ? "Payment recorded." : "Recorded. Your landlord will be asked to confirm.");
+      toast.success(
+        role === "owner"
+          ? "Payment recorded."
+          : "Recorded. Your landlord will be asked to confirm.",
+      );
       setReference("");
       await onDone();
     } catch (err) {
@@ -469,7 +487,13 @@ function RecordPaymentForm({
   );
 }
 
-function InviteCard({ tenancy: t, onChange }: { tenancy: TenancyRow; onChange: () => Promise<void> }) {
+function InviteCard({
+  tenancy: t,
+  onChange,
+}: {
+  tenancy: TenancyRow;
+  onChange: () => Promise<void>;
+}) {
   const send = useServerFn(sendTenancyInvite);
   const [busy, setBusy] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
@@ -480,7 +504,9 @@ function InviteCard({ tenancy: t, onChange }: { tenancy: TenancyRow; onChange: (
       const res = await send({ data: { tenancyId: t.id } });
       setUrl(res.url);
       toast.success(
-        res.sent ? `Invite emailed to ${t.tenant_email}.` : "Invite link ready. Share it with your tenant.",
+        res.sent
+          ? `Invite emailed to ${t.tenant_email}.`
+          : "Invite link ready. Share it with your tenant.",
       );
       await onChange();
     } catch (e) {
@@ -505,7 +531,12 @@ function InviteCard({ tenancy: t, onChange }: { tenancy: TenancyRow; onChange: (
       </button>
       {url && (
         <div className="mt-3 flex items-center gap-2">
-          <input readOnly value={url} aria-label="Invite link" className={`${inputCls} text-[12px]`} />
+          <input
+            readOnly
+            value={url}
+            aria-label="Invite link"
+            className={`${inputCls} text-[12px]`}
+          />
           <button
             type="button"
             className={secondaryBtn}
@@ -520,11 +551,20 @@ function InviteCard({ tenancy: t, onChange }: { tenancy: TenancyRow; onChange: (
   );
 }
 
-function PendingCard({ pending, onChange }: { pending: RentPaymentRow[]; onChange: () => Promise<void> }) {
+function PendingCard({
+  pending,
+  onChange,
+}: {
+  pending: RentPaymentRow[];
+  onChange: () => Promise<void>;
+}) {
   const confirm = useServerFn(confirmRentPayment);
   const [busyId, setBusyId] = useState<string | null>(null);
   async function act(p: RentPaymentRow, action: "confirm" | "reject") {
-    if (action === "reject" && !window.confirm("Remove this payment record? The tenant can record it again."))
+    if (
+      action === "reject" &&
+      !window.confirm("Remove this payment record? The tenant can record it again.")
+    )
       return;
     setBusyId(p.id);
     try {
@@ -545,17 +585,28 @@ function PendingCard({ pending, onChange }: { pending: RentPaymentRow[]; onChang
       </p>
       <ul className="mt-3 divide-y divide-border/70">
         {pending.map((p) => (
-          <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-[13px]">
+          <li
+            key={p.id}
+            className="flex flex-wrap items-center justify-between gap-2 py-3 text-[13px]"
+          >
             <span>
-              <strong className="text-ink">{periodLabel(p.period)}</strong> · {formatInr(p.amount)} ·{" "}
-              {METHOD_LABEL[p.method]}
+              <strong className="text-ink">{periodLabel(p.period)}</strong> · {formatInr(p.amount)}{" "}
+              · {METHOD_LABEL[p.method]}
               {p.reference ? ` · ref ${p.reference}` : ""} · paid {fmtDate(p.paid_on)}
             </span>
             <span className="flex gap-2">
-              <button onClick={() => act(p, "confirm")} disabled={busyId === p.id} className={primaryBtn}>
+              <button
+                onClick={() => act(p, "confirm")}
+                disabled={busyId === p.id}
+                className={primaryBtn}
+              >
                 <Check className="h-4 w-4" /> Confirm
               </button>
-              <button onClick={() => act(p, "reject")} disabled={busyId === p.id} className={secondaryBtn}>
+              <button
+                onClick={() => act(p, "reject")}
+                disabled={busyId === p.id}
+                className={secondaryBtn}
+              >
                 <X className="h-4 w-4" /> Not received
               </button>
             </span>
@@ -592,7 +643,9 @@ function Ledger({ payments }: { payments: RentPaymentRow[] }) {
                   <td className="px-4 py-2.5">{fmtDate(p.paid_on)}</td>
                   <td className="px-4 py-2.5">
                     {METHOD_LABEL[p.method]}
-                    {p.reference && <span className="block text-[11.5px] text-ink/45">{p.reference}</span>}
+                    {p.reference && (
+                      <span className="block text-[11.5px] text-ink/45">{p.reference}</span>
+                    )}
                   </td>
                   <td className="px-4 py-2.5">
                     {p.confirmed_by_owner ? (
@@ -611,7 +664,13 @@ function Ledger({ payments }: { payments: RentPaymentRow[] }) {
   );
 }
 
-function ReceiptsCard({ tenancy: t, payments }: { tenancy: TenancyRow; payments: RentPaymentRow[] }) {
+function ReceiptsCard({
+  tenancy: t,
+  payments,
+}: {
+  tenancy: TenancyRow;
+  payments: RentPaymentRow[];
+}) {
   const years = tenancyFinancialYears(t.start_date, t.end_date);
   const [fy, setFy] = useState(years[years.length - 1] ?? new Date().getFullYear());
   const [kind, setKind] = useState<ReceiptKind>("monthly");
@@ -630,14 +689,23 @@ function ReceiptsCard({ tenancy: t, payments }: { tenancy: TenancyRow; payments:
           : ""}
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
-        <select aria-label="Financial year" className={`${inputCls} w-auto`} value={fy} onChange={(e) => setFy(Number(e.target.value))}>
+        <select
+          aria-label="Financial year"
+          className={`${inputCls} w-auto`}
+          value={fy}
+          onChange={(e) => setFy(Number(e.target.value))}
+        >
           {years.map((y) => (
             <option key={y} value={y}>
               {fyLabel(y)}
             </option>
           ))}
         </select>
-        <div className="flex rounded-full border border-border/70 p-1 text-[12px]" role="tablist" aria-label="Receipt type">
+        <div
+          className="flex rounded-full border border-border/70 p-1 text-[12px]"
+          role="tablist"
+          aria-label="Receipt type"
+        >
           {(["monthly", "quarterly", "annual"] as const).map((k) => (
             <button
               key={k}
@@ -652,11 +720,16 @@ function ReceiptsCard({ tenancy: t, payments }: { tenancy: TenancyRow; payments:
         </div>
       </div>
       <ul className="mt-4 divide-y divide-border/70">
-        {buckets.length === 0 && <li className="py-3 text-sm text-ink/50">No months in this year.</li>}
+        {buckets.length === 0 && (
+          <li className="py-3 text-sm text-ink/50">No months in this year.</li>
+        )}
         {buckets.map((b) => {
           const n = b.months.filter((m) => confirmed.has(m)).length;
           return (
-            <li key={b.key} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-[13px]">
+            <li
+              key={b.key}
+              className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-[13px]"
+            >
               <span className="text-ink">
                 {b.label}
                 <span className="ml-2 text-ink/45">
@@ -683,7 +756,13 @@ function ReceiptsCard({ tenancy: t, payments }: { tenancy: TenancyRow; payments:
   );
 }
 
-function SettingsCard({ tenancy: t, onChange }: { tenancy: TenancyRow; onChange: () => Promise<void> }) {
+function SettingsCard({
+  tenancy: t,
+  onChange,
+}: {
+  tenancy: TenancyRow;
+  onChange: () => Promise<void>;
+}) {
   const update = useServerFn(updateTenancy);
   const [upi, setUpi] = useState(t.owner_upi_id ?? "");
   const [pan, setPan] = useState(t.owner_pan ?? "");
@@ -717,7 +796,10 @@ function SettingsCard({ tenancy: t, onChange }: { tenancy: TenancyRow; onChange:
   }
 
   async function setStatus(status: "active" | "ended") {
-    if (status === "ended" && !window.confirm("End this tenancy? Reminders will stop. Receipts stay available."))
+    if (
+      status === "ended" &&
+      !window.confirm("End this tenancy? Reminders will stop. Receipts stay available.")
+    )
       return;
     try {
       await update({ data: { tenancyId: t.id, status } });
@@ -733,7 +815,12 @@ function SettingsCard({ tenancy: t, onChange }: { tenancy: TenancyRow; onChange:
       <h2 className="text-[15px] font-semibold text-ink">Tenancy details</h2>
       <form onSubmit={save} className="mt-4 grid gap-4 sm:grid-cols-2">
         <Field label="Your UPI ID" htmlFor="s-upi">
-          <input id="s-upi" className={inputCls} value={upi} onChange={(e) => setUpi(e.target.value)} />
+          <input
+            id="s-upi"
+            className={inputCls}
+            value={upi}
+            onChange={(e) => setUpi(e.target.value)}
+          />
         </Field>
         <Field
           label="Your PAN (optional)"
@@ -769,7 +856,11 @@ function SettingsCard({ tenancy: t, onChange }: { tenancy: TenancyRow; onChange:
           />
         </Field>
         {!t.tenant_id && (
-          <Field label="Tenant's email" htmlFor="s-email" hint="Changing it cancels the current invite.">
+          <Field
+            label="Tenant's email"
+            htmlFor="s-email"
+            hint="Changing it cancels the current invite."
+          >
             <input
               id="s-email"
               type="email"

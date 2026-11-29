@@ -106,9 +106,7 @@ function RentPage() {
         </div>
       )}
 
-      {asOwner.length > 0 && (
-        <TenancyList title="As landlord" items={asOwner} />
-      )}
+      {asOwner.length > 0 && <TenancyList title="As landlord" items={asOwner} />}
       {asTenant.length > 0 && <TenancyList title="As tenant" items={asTenant} />}
     </div>
   );
@@ -138,12 +136,12 @@ function TenancyList({ title, items }: { title: string; items: TenancyListItem[]
               <span className="flex items-center gap-2">
                 {t.status === "ended" && <StatusPill tone="muted">Ended</StatusPill>}
                 {t.role === "owner" && !t.tenant_id && (
-                  <StatusPill tone="warn">{t.invite_sent_at ? "Invite sent" : "Not invited"}</StatusPill>
+                  <StatusPill tone="warn">
+                    {t.invite_sent_at ? "Invite sent" : "Not invited"}
+                  </StatusPill>
                 )}
                 {t.pendingConfirmations > 0 && (
-                  <StatusPill tone="warn">
-                    {t.pendingConfirmations} to confirm
-                  </StatusPill>
+                  <StatusPill tone="warn">{t.pendingConfirmations} to confirm</StatusPill>
                 )}
                 {t.lastPeriodPaid && (
                   <StatusPill tone="ok">Paid to {periodLabel(t.lastPeriodPaid)}</StatusPill>
@@ -255,10 +253,13 @@ function NewTenancyForm({
         f.sendInvite
           ? res.invited
             ? "Tenancy saved and invite emailed."
-            : "Tenancy saved. The invite email wasn't sent; use "Resend invite" on the next page to get a link you can share."
+            : "Tenancy saved. The invite email wasn't sent; use “Resend invite” on the next page to get a link you can share."
           : "Tenancy saved.",
       );
-      navigate({ to: "/dashboard/rent/$tenancyId" as never, params: { tenancyId: res.id } as never });
+      navigate({
+        to: "/dashboard/rent/$tenancyId" as never,
+        params: { tenancyId: res.id } as never,
+      });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't save.");
     } finally {
@@ -274,7 +275,12 @@ function NewTenancyForm({
     >
       <div className="flex items-center justify-between">
         <h2 className="text-[15px] font-semibold text-ink">New tenancy</h2>
-        <button type="button" onClick={onCancel} className="text-ink/50 hover:text-ink" aria-label="Close">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="text-ink/50 hover:text-ink"
+          aria-label="Close"
+        >
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -328,7 +334,11 @@ function NewTenancyForm({
             onChange={(e) => set("tenantName", e.target.value)}
           />
         </Field>
-        <Field label="Tenant's email" htmlFor="t-te" hint="The invite can only be accepted by this email.">
+        <Field
+          label="Tenant's email"
+          htmlFor="t-te"
+          hint="The invite can only be accepted by this email."
+        >
           <input
             id="t-te"
             type="email"
@@ -351,7 +361,12 @@ function NewTenancyForm({
           />
         </Field>
         <Field label="Rent due on day" htmlFor="t-due" hint="1–28, so it exists every month.">
-          <select id="t-due" className={inputCls} value={f.dueDay} onChange={(e) => set("dueDay", e.target.value)}>
+          <select
+            id="t-due"
+            className={inputCls}
+            value={f.dueDay}
+            onChange={(e) => set("dueDay", e.target.value)}
+          >
             {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
               <option key={d} value={d}>
                 {d}

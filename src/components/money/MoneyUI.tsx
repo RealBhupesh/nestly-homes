@@ -67,7 +67,13 @@ export const primaryBtn =
 export const secondaryBtn =
   "inline-flex items-center justify-center gap-2 rounded-full border border-border/80 bg-background px-4 py-2 text-[13px] font-medium text-ink transition hover:border-ink/30 disabled:cursor-not-allowed disabled:opacity-50";
 
-export function StatusPill({ tone, children }: { tone: "ok" | "warn" | "bad" | "muted"; children: ReactNode }) {
+export function StatusPill({
+  tone,
+  children,
+}: {
+  tone: "ok" | "warn" | "bad" | "muted";
+  children: ReactNode;
+}) {
   const cls =
     tone === "ok"
       ? "bg-teal/15 text-teal"
@@ -77,7 +83,9 @@ export function StatusPill({ tone, children }: { tone: "ok" | "warn" | "bad" | "
           ? "bg-coral/15 text-coral"
           : "bg-muted text-ink/60";
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>
+    <span
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}
+    >
       {children}
     </span>
   );

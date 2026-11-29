@@ -125,7 +125,8 @@ export const createBoostOrder = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error) throw new Error("Couldn't load that listing.");
     const l = listing as { id: string; title: string; owner_id: string; status: string } | null;
-    if (!l || l.owner_id !== context.userId) throw new Error("You can only boost your own listings.");
+    if (!l || l.owner_id !== context.userId)
+      throw new Error("You can only boost your own listings.");
     if (l.status !== "published") throw new Error("Publish the listing before boosting it.");
 
     // Make sure the table exists before charging anyone.
@@ -186,7 +187,8 @@ export const verifyBoostPayment = createServerFn({ method: "POST" })
       signature: data.signature,
       keySecret: env.keySecret,
     });
-    if (!ok) throw new Error("We couldn't verify this payment. If you were charged, contact support.");
+    if (!ok)
+      throw new Error("We couldn't verify this payment. If you were charged, contact support.");
 
     const db = await getAdminDb();
     const { data: row, error } = await db
