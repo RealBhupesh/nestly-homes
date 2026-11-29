@@ -1,5 +1,5 @@
 // Server-only WhatsApp Cloud API integration: INBOUND listing import (workstream OWNER).
-// Outbound notification templates live in src/lib/whatsapp.server.ts (workstream REACH).
+// Outbound notification templates live in src/lib/whatsapp-notify.server.ts.
 //
 // Env (all required for processing; missing → the webhook is inert):
 //   WHATSAPP_VERIFY_TOKEN      GET handshake token you choose in the Meta app

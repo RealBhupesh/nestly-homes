@@ -100,7 +100,12 @@ function Feed() {
       .channel(`notif-page-${user.id}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${user.id}`,
+        },
         () => void load(),
       )
       .subscribe();
@@ -142,8 +147,9 @@ function Feed() {
 
   function open(n: NotificationRow) {
     if (!n.read_at) {
-      setItems((xs) =>
-        xs?.map((x) => (x.id === n.id ? { ...x, read_at: new Date().toISOString() } : x)) ?? null,
+      setItems(
+        (xs) =>
+          xs?.map((x) => (x.id === n.id ? { ...x, read_at: new Date().toISOString() } : x)) ?? null,
       );
       setUnread((u) => Math.max(0, u - 1));
       markNotificationsRead({ data: { ids: [n.id] } }).catch(() => {});
@@ -480,7 +486,10 @@ function Preferences() {
                     </span>
                   </th>
                   {(["email", "push", "whatsapp"] as const).map((ch) => (
-                    <td key={ch} className={cn("px-2 py-2.5 text-center", ch === "whatsapp" && "pr-4")}>
+                    <td
+                      key={ch}
+                      className={cn("px-2 py-2.5 text-center", ch === "whatsapp" && "pr-4")}
+                    >
                       <input
                         type="checkbox"
                         aria-label={`${NOTIFICATION_KIND_LABEL[k].label} by ${ch}`}

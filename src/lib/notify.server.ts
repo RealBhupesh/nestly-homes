@@ -212,7 +212,9 @@ export async function notifyUser(input: NotifyUserInput): Promise<NotifyUserResu
     if (!want.email && !want.push && !want.whatsapp) return result;
 
     const contact =
-      want.email || want.whatsapp ? await getAuthContact(input.userId) : { email: null, phone: null };
+      want.email || want.whatsapp
+        ? await getAuthContact(input.userId)
+        : { email: null, phone: null };
     const absUrl = absoluteSiteUrl(url ?? "/dashboard/notifications");
     const tasks: Promise<void>[] = [];
 

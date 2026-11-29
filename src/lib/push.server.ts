@@ -74,7 +74,8 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
       .eq("user_id", userId)
       .limit(20);
     if (error) {
-      if (!isMissingTable(error)) console.error("[push] subscription lookup failed:", error.message);
+      if (!isMissingTable(error))
+        console.error("[push] subscription lookup failed:", error.message);
       return 0;
     }
     const subs = (data ?? []) as PushSubRow[];

@@ -1,10 +1,9 @@
 // Best-effort notifications for renter tools (offers, group invites, roommate
-// matches). Prefers REACH's `notifyUser` fan-out (email/push/WhatsApp by user
-// prefs) when notify.server.ts exports it; otherwise falls back to a plain
-// email via src/lib/email.ts. Never throws.
+// matches). Uses REACH's `notifyUser` fan-out (in-app + email/push/WhatsApp by
+// user prefs). Never throws.
 
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { absoluteSiteUrl, escapeHtml, renderEmail, sendEmail } from "@/lib/email";
+import { notifyUser } from "@/lib/notify.server";
+import type { NotificationKind } from "@/lib/notification-prefs";
 
 export type RenterNotifyKind =
   | "offer"
@@ -13,13 +12,13 @@ export type RenterNotifyKind =
   | "group_join"
   | "roommate_match";
 
-type NotifyUserFn = (opts: {
-  userId: string;
-  kind: string;
-  title: string;
-  body: string;
-  url: string;
-}) => Promise<unknown>;
+const KIND_MAP: Record<RenterNotifyKind, NotificationKind> = {
+  offer: "offer",
+  offer_update: "offer",
+  group_invite: "group",
+  group_join: "group",
+  roommate_match: "roommate",
+};
 
 export async function notifyRenterEvent(opts: {
   userId: string | null | undefined;
@@ -31,31 +30,12 @@ export async function notifyRenterEvent(opts: {
 }): Promise<void> {
   try {
     if (!opts.userId) return;
-    const mod = (await import("@/lib/notify.server")) as unknown as Record<string, unknown>;
-    const notifyUser = mod.notifyUser as NotifyUserFn | undefined;
-    if (typeof notifyUser === "function") {
-      await notifyUser({
-        userId: opts.userId,
-        kind: opts.kind,
-        title: opts.title,
-        body: opts.body,
-        url: absoluteSiteUrl(opts.path),
-      });
-      return;
-    }
-    const { data } = await supabaseAdmin.auth.admin.getUserById(opts.userId);
-    const email = data?.user?.email;
-    if (!email) return;
-    const url = absoluteSiteUrl(opts.path);
-    await sendEmail({
-      to: email,
-      subject: opts.title.slice(0, 150),
-      html: renderEmail({
-        heading: opts.title,
-        bodyHtml: `<p style="white-space:pre-wrap">${escapeHtml(opts.body)}</p>`,
-        cta: { label: "Open Nestly", url },
-      }),
-      text: `${opts.title}\n\n${opts.body}\n\n${url}`,
+    await notifyUser({
+      userId: opts.userId,
+      kind: KIND_MAP[opts.kind],
+      title: opts.title,
+      body: opts.body,
+      url: opts.path,
     });
   } catch (err) {
     console.error("[renter-notify] failed:", (err as Error).message);

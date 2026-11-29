@@ -20,7 +20,11 @@ export function LanguageSwitcher({
 
   if (variant === "pills") {
     return (
-      <div role="group" aria-label={t("language.label")} className={cn("inline-flex gap-1", className)}>
+      <div
+        role="group"
+        aria-label={t("language.label")}
+        className={cn("inline-flex gap-1", className)}
+      >
         {LOCALES.map((l) => (
           <button
             key={l}
@@ -41,7 +45,9 @@ export function LanguageSwitcher({
   }
 
   return (
-    <label className={cn("relative inline-flex items-center gap-1.5 text-[12px] text-ink/70", className)}>
+    <label
+      className={cn("relative inline-flex items-center gap-1.5 text-[12px] text-ink/70", className)}
+    >
       <Languages className="h-3.5 w-3.5" aria-hidden />
       <span className="sr-only">{t("language.label")}</span>
       <select

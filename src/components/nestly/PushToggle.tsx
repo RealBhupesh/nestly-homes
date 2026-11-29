@@ -2,7 +2,14 @@ import { useEffect, useState } from "react";
 import { BellOff, BellRing, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
-import { disablePush, enablePush, getPushState, isIos, isStandalone, type PushState } from "@/lib/pwa";
+import {
+  disablePush,
+  enablePush,
+  getPushState,
+  isIos,
+  isStandalone,
+  type PushState,
+} from "@/lib/pwa";
 
 /**
  * Per-device switch for browser push notifications. `publicKey` lets the page
@@ -66,7 +73,11 @@ export function PushToggle({
               : "Get alerts on this device even when Nestly isn't open.";
 
   const disabled =
-    busy || state === "checking" || state === "unsupported" || state === "not-configured" || state === "denied";
+    busy ||
+    state === "checking" ||
+    state === "unsupported" ||
+    state === "not-configured" ||
+    state === "denied";
 
   return (
     <div className="flex items-start justify-between gap-4 rounded-2xl border border-border/70 bg-card px-4 py-3.5">

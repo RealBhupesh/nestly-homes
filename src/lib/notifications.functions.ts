@@ -147,11 +147,12 @@ function maskPhone(p: string): string {
 }
 
 async function servicesStatus() {
-  const [{ isEmailConfigured }, { getVapidConfig }, { isWhatsAppNotifyConfigured }] = await Promise.all([
-    import("@/lib/email"),
-    import("@/lib/push.server"),
-    import("@/lib/whatsapp-notify.server"),
-  ]);
+  const [{ isEmailConfigured }, { getVapidConfig }, { isWhatsAppNotifyConfigured }] =
+    await Promise.all([
+      import("@/lib/email"),
+      import("@/lib/push.server"),
+      import("@/lib/whatsapp-notify.server"),
+    ]);
   const vapid = getVapidConfig();
   return {
     services: { email: isEmailConfigured(), push: !!vapid, whatsapp: isWhatsAppNotifyConfigured() },

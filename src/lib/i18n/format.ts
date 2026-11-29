@@ -20,7 +20,11 @@ function nf(locale: Locale, opts: Intl.NumberFormatOptions): Intl.NumberFormat {
 }
 
 /** 125000 → "1,25,000" (Indian digit grouping). */
-export function formatNumber(n: number, locale: Locale, opts: Intl.NumberFormatOptions = {}): string {
+export function formatNumber(
+  n: number,
+  locale: Locale,
+  opts: Intl.NumberFormatOptions = {},
+): string {
   if (!Number.isFinite(n)) return "";
   return nf(locale, { maximumFractionDigits: 2, ...opts }).format(n);
 }
@@ -58,5 +62,7 @@ export function formatDate(
 ): string {
   const date = d instanceof Date ? d : new Date(d);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: "Asia/Kolkata", ...opts }).format(date);
+  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: "Asia/Kolkata", ...opts }).format(
+    date,
+  );
 }

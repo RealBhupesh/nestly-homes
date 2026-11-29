@@ -1,6 +1,6 @@
 // Server-only OUTBOUND WhatsApp notifications via the WhatsApp Cloud API.
 // https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-message-templates
-// (Inbound listing import lives in src/lib/whatsapp.server.ts.)
+// (Inbound listing import lives in src/lib/whatsapp-inbound.server.ts.)
 //
 // Business-initiated messages MUST use pre-approved templates, so every send is
 // a template message. Env:

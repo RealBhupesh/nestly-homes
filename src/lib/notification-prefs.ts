@@ -67,7 +67,9 @@ export function isNotificationKind(v: unknown): v is NotificationKind {
 }
 
 /** Normalise a DB row (or null) into a full prefs object. */
-export function normalizePrefs(row: Partial<NotificationPrefs> | null | undefined): NotificationPrefs {
+export function normalizePrefs(
+  row: Partial<NotificationPrefs> | null | undefined,
+): NotificationPrefs {
   if (!row) return { ...DEFAULT_PREFS, kinds: {} };
   const hour = (v: unknown) =>
     typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 23 ? v : null;
@@ -102,7 +104,10 @@ export function istHour(now: Date): number {
 }
 
 /** True when `hour` falls in [start, end) — wraps past midnight (e.g. 22 → 7). */
-export function inQuietHours(prefs: Pick<NotificationPrefs, "quiet_hours_start" | "quiet_hours_end">, hour: number): boolean {
+export function inQuietHours(
+  prefs: Pick<NotificationPrefs, "quiet_hours_start" | "quiet_hours_end">,
+  hour: number,
+): boolean {
   const s = prefs.quiet_hours_start;
   const e = prefs.quiet_hours_end;
   if (s === null || e === null || s === e) return false;

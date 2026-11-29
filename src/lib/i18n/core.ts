@@ -83,7 +83,10 @@ export function createTranslator(
 }
 
 /** Pick the initial client locale: saved choice → browser language → en. */
-export function detectLocale(saved: string | null | undefined, languages: readonly string[]): Locale {
+export function detectLocale(
+  saved: string | null | undefined,
+  languages: readonly string[],
+): Locale {
   if (isLocale(saved)) return saved;
   for (const l of languages) {
     const m = matchLocale(l);

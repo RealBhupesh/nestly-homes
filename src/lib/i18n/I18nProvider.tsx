@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   DEFAULT_LOCALE,
   LOCALE_STORAGE_KEY,
@@ -57,7 +65,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
 
   useEffect(() => {
-    const langs = typeof navigator !== "undefined" ? (navigator.languages ?? [navigator.language]) : [];
+    const langs =
+      typeof navigator !== "undefined" ? (navigator.languages ?? [navigator.language]) : [];
     setLocaleState(detectLocale(readSaved(), langs));
     const onStorage = (e: StorageEvent) => {
       if (e.key === LOCALE_STORAGE_KEY && isLocale(e.newValue)) setLocaleState(e.newValue);

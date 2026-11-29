@@ -86,7 +86,10 @@ async function networkFirstPage(event, url) {
       if (cached) return cached;
     }
     const offline = await caches.match(OFFLINE_URL, { cacheName: STATIC_CACHE });
-    return offline || new Response("You're offline.", { status: 503, headers: { "Content-Type": "text/plain" } });
+    return (
+      offline ||
+      new Response("You're offline.", { status: 503, headers: { "Content-Type": "text/plain" } })
+    );
   }
 }
 
@@ -121,7 +124,10 @@ self.addEventListener("push", (event) => {
     data = { title: "Nestly", body: event.data ? event.data.text() : "" };
   }
   const title = data.title || "Nestly";
-  const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/dashboard/notifications";
+  const url =
+    typeof data.url === "string" && data.url.startsWith("/")
+      ? data.url
+      : "/dashboard/notifications";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",
