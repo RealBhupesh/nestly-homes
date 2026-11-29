@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { COMMUTE_DESTS, commuteMinutes, getDest, haversineKm, isCommuteMode } from "@/lib/commute";
+import {
+  COMMUTE_DESTS,
+  commuteMinutes,
+  formatCommute,
+  getDest,
+  haversineKm,
+  isCommuteMode,
+  nearestMetro,
+} from "@/lib/commute";
 
 describe("haversineKm", () => {
   it("is 0 for the same point", () => {
@@ -60,5 +68,35 @@ describe("getDest / isCommuteMode", () => {
     expect(isCommuteMode("drive")).toBe(true);
     expect(isCommuteMode("train")).toBe(false);
     expect(isCommuteMode("")).toBe(false);
+  });
+});
+
+describe("nearestMetro / formatCommute", () => {
+  it("finds Vanaz from Kothrud depot area", () => {
+    const [r] = nearestMetro(18.5074, 73.8077);
+    expect(r.station.id).toBe("vanaz");
+    expect(r.distanceKm).toBeLessThan(1);
+    expect(r.walkMinutes).toBeGreaterThan(0);
+  });
+
+  it("returns several stations nearest first", () => {
+    const rs = nearestMetro(18.528, 73.8555, { limit: 3 });
+    expect(rs).toHaveLength(3);
+    expect(rs[0].station.id).toBe("civil-court");
+    expect(rs[0].distanceKm).toBeLessThanOrEqual(rs[1].distanceKm);
+    expect(rs[1].distanceKm).toBeLessThanOrEqual(rs[2].distanceKm);
+  });
+
+  it("returns nothing beyond maxKm or for invalid input", () => {
+    expect(nearestMetro(18.5868, 73.6935, { maxKm: 2 })).toEqual([]); // Hinjewadi Ph 3
+    expect(nearestMetro(Number.NaN, 73.8)).toEqual([]);
+    expect(nearestMetro(12.97, 77.59)).toEqual([]); // Bengaluru: no stations listed yet
+  });
+
+  it("labels approximate times honestly", () => {
+    expect(formatCommute(12)).toBe("~12 min (approx.)");
+    expect(formatCommute(12, "routed")).toBe("12 min");
+    expect(formatCommute(75, "routed")).toBe("1 h 15 min");
+    expect(formatCommute(0)).toBe("~1 min (approx.)");
   });
 });

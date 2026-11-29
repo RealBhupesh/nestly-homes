@@ -81,6 +81,22 @@ export const submitReport = createServerFn({ method: "POST" })
       reporter_id: context.userId,
     });
     if (error) throw friendly(error);
+
+    // Scam reports also feed the trust & safety queue (/admin/risk).
+    if (data.targetType !== "review" && /scam|advance payment|fraud/i.test(data.reason)) {
+      try {
+        const { recordRiskFlag } = await import("@/lib/risk.server");
+        await recordRiskFlag({
+          targetType: data.targetType,
+          targetId: data.targetId,
+          score: 50,
+          reasons: [`Reported by a user as a scam: ${data.reason.slice(0, 200)}`],
+          userId: data.targetType === "user" ? data.targetId : null,
+        });
+      } catch {
+        // never fail the report because the risk queue is unavailable
+      }
+    }
     return { ok: true as const, duplicate: false };
   });
 

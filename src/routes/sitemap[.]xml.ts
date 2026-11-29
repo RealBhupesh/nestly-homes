@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { SITE_URL } from "@/lib/site";
+import { launchedCities } from "@/lib/cities";
 
 type SitemapEntry = {
   path: string;
@@ -17,6 +18,28 @@ const STATIC_ENTRIES: SitemapEntry[] = [
   { path: "/terms", changefreq: "yearly", priority: "0.2" },
   { path: "/privacy", changefreq: "yearly", priority: "0.2" },
 ];
+
+/** Area guides and "near" landing pages for launched cities only. */
+function areaEntries(): SitemapEntry[] {
+  const out: SitemapEntry[] = [{ path: "/neighborhoods", changefreq: "daily", priority: "0.8" }];
+  for (const city of launchedCities()) {
+    for (const a of city.neighbourhoods) {
+      out.push({
+        path: `/neighborhoods/${encodeURIComponent(a.slug)}`,
+        changefreq: "daily",
+        priority: "0.7",
+      });
+    }
+    for (const n of city.near) {
+      out.push({
+        path: `/near/${encodeURIComponent(n.slug)}`,
+        changefreq: "daily",
+        priority: "0.7",
+      });
+    }
+  }
+  return out;
+}
 
 // Google accepts up to 50,000 URLs per sitemap file.
 const MAX_LISTINGS = 45_000;
@@ -76,7 +99,7 @@ export const Route = createFileRoute("/sitemap.xml")({
             }),
           );
         }
-        const xml = renderSitemap([...STATIC_ENTRIES, ...listings]);
+        const xml = renderSitemap([...STATIC_ENTRIES, ...areaEntries(), ...listings]);
         return new Response(xml, {
           headers: {
             "Content-Type": "application/xml; charset=utf-8",

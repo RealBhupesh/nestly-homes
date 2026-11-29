@@ -4,6 +4,7 @@ import {
   MODE_ICON,
   MODE_LABEL,
   type CommuteMode,
+  type CommuteSource,
   getDest,
   isCommuteMode,
 } from "@/lib/commute";
@@ -13,11 +14,17 @@ export function CommuteFilter({
   mode,
   minutes,
   onChange,
+  source = "approx",
 }: {
   destKey: string;
   mode: string;
   minutes: number;
   onChange: (patch: { dest?: string; cmode?: string; cmax?: number }) => void;
+  /**
+   * Where the times used for filtering come from. "routed" only when the page
+   * actually has road-routed minutes (see useRoutedCommute); default "approx".
+   */
+  source?: CommuteSource;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -124,7 +131,15 @@ export function CommuteFilter({
             value={minutes || 20}
             onChange={(e) => onChange({ cmax: Number(e.target.value) })}
             className="mt-1 w-full accent-primary"
+            aria-label="Maximum commute minutes"
           />
+          <p className="mt-2 text-[11px] leading-snug text-ink/50">
+            {source === "routed" && activeMode !== "bus"
+              ? "Road-routed travel times without live traffic. Real journeys can take longer at peak hours."
+              : activeMode === "bus"
+                ? "Approx. estimate from straight-line distance and an average bus speed. Not real-time transit data."
+                : "Approx. estimate from straight-line distance and an average speed. Not live traffic."}
+          </p>
 
           <div className="mt-4 flex items-center justify-between">
             <button
