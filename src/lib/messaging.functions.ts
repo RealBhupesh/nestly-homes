@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { MESSAGE_RISK_FLAG_THRESHOLD } from "@/lib/renter-db";
 
 export interface ConversationRow {
   id: string;
@@ -27,7 +28,14 @@ export interface MessageRow {
   kind: "text" | "system" | "booking";
   read_at: string | null;
   created_at: string;
+  /** Set on system messages that announce an offer (renter tools migration). */
+  offer_id?: string | null;
+  /** Scam-risk reasons when the message was flagged (renter tools migration). */
+  risk_reasons?: string[] | null;
 }
+
+const MESSAGE_COLS_BASE = "id, conversation_id, sender_id, body, kind, read_at, created_at";
+const MESSAGE_COLS_EXT = `${MESSAGE_COLS_BASE}, offer_id, risk_reasons`;
 
 export const listConversations = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -137,14 +145,19 @@ export const listMessages = createServerFn({ method: "GET" })
     conversationId: z.string().uuid().parse(input.conversationId),
   }))
   .handler(async ({ data, context }) => {
-    const { data: rows, error } = await context.supabase
-      .from("messages")
-      .select("id, conversation_id, sender_id, body, kind, read_at, created_at")
-      .eq("conversation_id", data.conversationId)
-      .order("created_at", { ascending: true })
-      .limit(500);
-    if (error) throw new Error(error.message);
-    return (rows ?? []) as MessageRow[];
+    const { isMissingColumn } = await import("@/lib/renter-db");
+    const run = (cols: string) =>
+      context.supabase
+        .from("messages")
+        .select(cols)
+        .eq("conversation_id", data.conversationId)
+        .order("created_at", { ascending: true })
+        .limit(500);
+    let res = await run(MESSAGE_COLS_EXT);
+    // offer_id / risk_reasons arrive with the renter-tools migration.
+    if (res.error && isMissingColumn(res.error)) res = await run(MESSAGE_COLS_BASE);
+    if (res.error) throw new Error(res.error.message);
+    return (res.data ?? []) as unknown as MessageRow[];
   });
 
 // Users can only send plain text. 'system' / 'booking' messages are written
@@ -167,6 +180,17 @@ export const sendMessage = createServerFn({ method: "POST" })
       "You're sending messages too quickly. Please slow down.",
     );
 
+    // Scam screening (pure heuristics from the TRUST module).
+    const { assessMessageRisk } = await import("@/lib/scam-rules");
+    const risk = assessMessageRisk(data.body);
+    if (risk.block) {
+      throw new Error(
+        "For your safety this message wasn't sent: it looks like a request to pay before " +
+          "visiting or to move off Nestly. Never pay a token or deposit before you've seen the " +
+          "place and met the owner.",
+      );
+    }
+
     const { data: row, error } = await context.supabase
       .from("messages")
       .insert({
@@ -175,9 +199,33 @@ export const sendMessage = createServerFn({ method: "POST" })
         body: data.body,
         kind: "text",
       })
-      .select("id, conversation_id, sender_id, body, kind, read_at, created_at")
+      .select(MESSAGE_COLS_BASE)
       .single();
     if (error) throw new Error(error.message);
+    const saved = row as MessageRow;
+
+    if (risk.score >= MESSAGE_RISK_FLAG_THRESHOLD && risk.reasons.length) {
+      saved.risk_reasons = risk.reasons;
+      try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const db = supabaseAdmin as unknown as import("@supabase/supabase-js").SupabaseClient;
+        // Best effort: the column only exists once the renter-tools migration runs.
+        await db
+          .from("messages")
+          .update({ risk_reasons: risk.reasons.slice(0, 10) })
+          .eq("id", saved.id);
+        const { recordRiskFlag } = await import("@/lib/risk.server");
+        await recordRiskFlag({
+          targetType: "message",
+          targetId: saved.id,
+          score: risk.score,
+          reasons: risk.reasons,
+          userId: context.userId,
+        });
+      } catch (err) {
+        console.error("[messaging] risk flag failed:", (err as Error).message);
+      }
+    }
 
     const { notifyNewMessage } = await import("@/lib/notify.server");
     await notifyNewMessage({
@@ -185,7 +233,7 @@ export const sendMessage = createServerFn({ method: "POST" })
       senderId: context.userId,
       body: data.body,
     });
-    return row as MessageRow;
+    return saved;
   });
 
 export const markConversationRead = createServerFn({ method: "POST" })

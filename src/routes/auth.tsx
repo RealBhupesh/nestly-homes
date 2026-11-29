@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { friendlyAuthError, safeRedirectPath, toE164 } from "@/hooks/use-auth";
+import { LanguageSwitcher, useT, type TFunction } from "@/lib/i18n";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -26,22 +27,26 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-const emailSchema = z.string().trim().toLowerCase().email("Enter a valid email address.");
-const passwordSchema = z
-  .string()
-  .min(8, "Use at least 8 characters.")
-  .max(72, "Use 72 characters or fewer.")
-  .regex(/[A-Za-z]/, "Include at least one letter.")
-  .regex(/\d/, "Include at least one number.");
-const signInSchema = z.object({
-  email: emailSchema,
-  password: z.string().min(1, "Enter your password."),
-});
-const signUpSchema = z.object({
-  fullName: z.string().trim().min(2, "Enter your name.").max(80, "That name is too long."),
-  email: emailSchema,
-  password: passwordSchema,
-});
+// Built per render so validation messages follow the active language.
+function makeSchemas(t: TFunction) {
+  const emailSchema = z.string().trim().toLowerCase().email(t("errors.invalidEmail"));
+  const passwordSchema = z
+    .string()
+    .min(8, t("auth.pwMin"))
+    .max(72, t("auth.pwMax"))
+    .regex(/[A-Za-z]/, t("auth.pwLetter"))
+    .regex(/\d/, t("auth.pwNumber"));
+  const signInSchema = z.object({
+    email: emailSchema,
+    password: z.string().min(1, t("auth.enterPassword")),
+  });
+  const signUpSchema = z.object({
+    fullName: z.string().trim().min(2, t("auth.enterName")).max(80, t("auth.nameTooLong")),
+    email: emailSchema,
+    password: passwordSchema,
+  });
+  return { emailSchema, signInSchema, signUpSchema };
+}
 
 type EmailMode = "signin" | "signup" | "forgot";
 
@@ -54,6 +59,7 @@ const primaryBtn =
 function AuthPage() {
   const router = useRouter();
   const search = Route.useSearch();
+  const t = useT();
   const target = safeRedirectPath(search.redirect);
   const [checking, setChecking] = useState(true);
   const [urlError, setUrlError] = useState<string | null>(null);
@@ -74,11 +80,7 @@ function AuthPage() {
     );
     const desc = params.get("error_description");
     if (desc) {
-      setUrlError(
-        /expired|invalid/i.test(desc)
-          ? "That link is invalid or has expired. Request a new one below."
-          : desc.replace(/\+/g, " "),
-      );
+      setUrlError(/expired|invalid/i.test(desc) ? "link-expired" : desc.replace(/\+/g, " "));
     }
 
     const { data: sub } = supabase.auth.onAuthStateChange((evt, session) => {
@@ -112,17 +114,18 @@ function AuthPage() {
             to="/"
             className="inline-flex items-center gap-1 text-[12.5px] text-ink/55 hover:text-ink"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to homes
+            <ArrowLeft className="h-3.5 w-3.5" /> {t("auth.backToHomes")}
           </Link>
+        </div>
+        <div className="mt-3 flex justify-end">
+          <LanguageSwitcher />
         </div>
 
         <div className="mt-10">
           <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">
-            Welcome to Nestly
+            {t("auth.welcome")}
           </h1>
-          <p className="mt-2 text-[14px] text-ink/60">
-            Sign in to message owners, book tours and list your place in Pune.
-          </p>
+          <p className="mt-2 text-[14px] text-ink/60">{t("auth.pageSubtitle")}</p>
         </div>
 
         {checking ? (
@@ -131,12 +134,14 @@ function AuthPage() {
           </div>
         ) : (
           <div className="mt-8 rounded-3xl border border-ink/[0.08] bg-card p-5 shadow-[0_24px_60px_-40px_rgba(0,0,0,0.35)] sm:p-6">
-            {urlError && <ErrorNote message={urlError} />}
+            {urlError && (
+              <ErrorNote message={urlError === "link-expired" ? t("auth.linkExpired") : urlError} />
+            )}
 
             <GoogleButton target={target} />
 
             <div className="my-5 flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.18em] text-ink/35">
-              <span className="h-px flex-1 bg-ink/10" /> or{" "}
+              <span className="h-px flex-1 bg-ink/10" /> {t("common.or")}{" "}
               <span className="h-px flex-1 bg-ink/10" />
             </div>
 
@@ -146,13 +151,13 @@ function AuthPage() {
                   value="email"
                   className="gap-1.5 rounded-full text-[13px] data-[state=active]:shadow-sm"
                 >
-                  <Mail className="h-3.5 w-3.5" /> Email
+                  <Mail className="h-3.5 w-3.5" /> {t("auth.email")}
                 </TabsTrigger>
                 <TabsTrigger
                   value="phone"
                   className="gap-1.5 rounded-full text-[13px] data-[state=active]:shadow-sm"
                 >
-                  <Smartphone className="h-3.5 w-3.5" /> Phone
+                  <Smartphone className="h-3.5 w-3.5" /> {t("auth.phoneTab")}
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="email" className="mt-5">
@@ -166,21 +171,21 @@ function AuthPage() {
         )}
 
         <p className="mt-6 text-center text-[12px] leading-relaxed text-ink/50">
-          By continuing you agree to Nestly's{" "}
+          {t("auth.agreePrefix")}{" "}
           <a
             href="/terms"
             className="font-medium text-ink/70 underline underline-offset-2 hover:text-ink"
           >
-            Terms of Service
+            {t("footer.terms")}
           </a>{" "}
-          and{" "}
+          {t("common.and")}{" "}
           <a
             href="/privacy"
             className="font-medium text-ink/70 underline underline-offset-2 hover:text-ink"
           >
-            Privacy Policy
+            {t("footer.privacy")}
           </a>
-          .
+          {t("auth.agreeSuffix")}
         </p>
       </div>
     </div>
@@ -210,6 +215,7 @@ function InfoNote({ message }: { message: string }) {
 }
 
 function GoogleButton({ target }: { target: string }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -239,7 +245,7 @@ function GoogleButton({ target }: { target: string }) {
         className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-ink/12 bg-background text-[13.5px] font-semibold text-ink transition hover:border-ink/30 hover:bg-ink/[0.02] disabled:opacity-60"
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleMark />}
-        Continue with Google
+        {t("auth.continueWithGoogle")}
       </button>
     </>
   );
@@ -257,6 +263,8 @@ function GoogleMark() {
 }
 
 function EmailPanel({ target }: { target: string }) {
+  const t = useT();
+  const { emailSchema, signInSchema, signUpSchema } = makeSchemas(t);
   const [mode, setMode] = useState<EmailMode>("signin");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -285,7 +293,7 @@ function EmailPanel({ target }: { target: string }) {
       });
       setBusy(false);
       if (error) return setError(friendlyAuthError(error));
-      setInfo("If an account exists for that email, a reset link is on its way. Check your inbox.");
+      setInfo(t("auth.resetSent"));
       return;
     }
 
@@ -315,13 +323,11 @@ function EmailPanel({ target }: { target: string }) {
     if (error) return setError(friendlyAuthError(error));
     // With confirmations on, an existing email comes back with no identities.
     if (data.user && (data.user.identities?.length ?? 0) === 0) {
-      return setError("An account with this email already exists. Sign in instead.");
+      return setError(t("auth.emailExists"));
     }
     if (!data.session) {
       setPassword("");
-      setInfo(
-        `We've sent a confirmation link to ${parsed.data.email}. Open it to finish creating your account.`,
-      );
+      setInfo(t("auth.confirmSent", { email: parsed.data.email }));
     }
   }
 
@@ -330,15 +336,11 @@ function EmailPanel({ target }: { target: string }) {
       {error && <ErrorNote message={error} />}
       {info && <InfoNote message={info} />}
 
-      {mode === "forgot" && (
-        <p className="text-[13.5px] text-ink/65">
-          Enter your account email and we'll send you a link to set a new password.
-        </p>
-      )}
+      {mode === "forgot" && <p className="text-[13.5px] text-ink/65">{t("auth.forgotHint")}</p>}
 
       {mode === "signup" && (
         <label className="block">
-          <span className={labelCls}>Full name</span>
+          <span className={labelCls}>{t("auth.fullName")}</span>
           <input
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
@@ -350,7 +352,7 @@ function EmailPanel({ target }: { target: string }) {
       )}
 
       <label className="block">
-        <span className={labelCls}>Email</span>
+        <span className={labelCls}>{t("auth.email")}</span>
         <input
           type="email"
           inputMode="email"
@@ -365,14 +367,14 @@ function EmailPanel({ target }: { target: string }) {
       {mode !== "forgot" && (
         <label className="block">
           <span className="flex items-center justify-between">
-            <span className={labelCls}>Password</span>
+            <span className={labelCls}>{t("auth.password")}</span>
             {mode === "signin" && (
               <button
                 type="button"
                 onClick={() => switchMode("forgot")}
                 className="text-[12px] font-medium text-ink/55 hover:text-ink"
               >
-                Forgot password?
+                {t("auth.forgotPassword")}
               </button>
             )}
           </span>
@@ -382,37 +384,41 @@ function EmailPanel({ target }: { target: string }) {
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={mode === "signup" ? "new-password" : "current-password"}
             className={inputCls}
-            placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
+            placeholder={mode === "signup" ? t("auth.pwPlaceholderNew") : t("auth.pwPlaceholder")}
           />
         </label>
       )}
 
       <button type="submit" disabled={busy} className={primaryBtn}>
         {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-        {mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"}
+        {mode === "signin"
+          ? t("auth.signIn")
+          : mode === "signup"
+            ? t("auth.createAccount")
+            : t("auth.sendResetLink")}
       </button>
 
       <p className="text-center text-[13px] text-ink/60">
         {mode === "signin" ? (
           <>
-            New to Nestly?{" "}
+            {t("auth.noAccount")}{" "}
             <button
               type="button"
               onClick={() => switchMode("signup")}
               className="font-semibold text-ink hover:underline"
             >
-              Create an account
+              {t("auth.createAnAccount")}
             </button>
           </>
         ) : (
           <>
-            {mode === "signup" ? "Already have an account? " : "Remembered it? "}
+            {mode === "signup" ? t("auth.haveAccount") : t("auth.rememberedIt")}{" "}
             <button
               type="button"
               onClick={() => switchMode("signin")}
               className="font-semibold text-ink hover:underline"
             >
-              Sign in
+              {t("auth.signIn")}
             </button>
           </>
         )}
@@ -422,6 +428,7 @@ function EmailPanel({ target }: { target: string }) {
 }
 
 function PhonePanel({ onUseEmail }: { onUseEmail: () => void }) {
+  const t = useT();
   const [phoneInput, setPhoneInput] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -439,7 +446,7 @@ function PhonePanel({ onUseEmail }: { onUseEmail: () => void }) {
     e?.preventDefault();
     setError(null);
     const phone = toE164(phoneInput);
-    if (!phone) return setError("Enter a valid 10-digit mobile number.");
+    if (!phone) return setError(t("errors.invalidPhone"));
     setBusy(true);
     const { error } = await supabase.auth.signInWithOtp({ phone });
     setBusy(false);
@@ -462,6 +469,10 @@ function PhonePanel({ onUseEmail }: { onUseEmail: () => void }) {
     // onAuthStateChange in AuthPage handles the redirect.
   }
 
+  // Split around the number so it can be bolded wherever the language puts it.
+  const [codeSentPre, codeSentPost = ""] = t("auth.enterCodeSent", { target: "\u0001" }).split(
+    "\u0001",
+  );
   const smsUnavailable = error?.startsWith("Phone sign-in isn't available");
 
   if (!sentTo) {
@@ -474,11 +485,11 @@ function PhonePanel({ onUseEmail }: { onUseEmail: () => void }) {
             onClick={onUseEmail}
             className="-mt-2 mb-2 text-[13px] font-semibold text-ink hover:underline"
           >
-            Use email instead →
+            {t("auth.useEmailInstead")} →
           </button>
         )}
         <label className="block">
-          <span className={labelCls}>Mobile number</span>
+          <span className={labelCls}>{t("auth.phone")}</span>
           <div className="mt-1.5 flex h-11 items-stretch overflow-hidden rounded-xl border border-ink/10 bg-background transition focus-within:border-ink/40 focus-within:ring-2 focus-within:ring-ink/10">
             <span className="grid place-items-center border-r border-ink/10 px-3 text-[14px] font-medium text-ink/60">
               +91
@@ -493,12 +504,10 @@ function PhonePanel({ onUseEmail }: { onUseEmail: () => void }) {
               className="min-w-0 flex-1 bg-transparent px-3 text-[14px] text-ink outline-none placeholder:text-ink/35"
             />
           </div>
-          <span className="mt-1.5 block text-[12px] text-ink/45">
-            Outside India? Start with your country code, e.g. +44…
-          </span>
+          <span className="mt-1.5 block text-[12px] text-ink/45">{t("auth.outsideIndia")}</span>
         </label>
         <button type="submit" disabled={busy} className={primaryBtn}>
-          {busy && <Loader2 className="h-4 w-4 animate-spin" />} Send code
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />} {t("auth.sendCode")}
         </button>
       </form>
     );
@@ -508,7 +517,9 @@ function PhonePanel({ onUseEmail }: { onUseEmail: () => void }) {
     <div className="space-y-4">
       {error && <ErrorNote message={error} />}
       <p className="text-[13.5px] text-ink/65">
-        Enter the 6-digit code we sent to <span className="font-semibold text-ink">{sentTo}</span>.
+        {codeSentPre}
+        <span className="font-semibold text-ink">{sentTo}</span>
+        {codeSentPost}
       </p>
       <div className="flex justify-center">
         <InputOTP
@@ -533,7 +544,7 @@ function PhonePanel({ onUseEmail }: { onUseEmail: () => void }) {
         onClick={() => verify(code)}
         className={primaryBtn}
       >
-        {busy && <Loader2 className="h-4 w-4 animate-spin" />} Verify and continue
+        {busy && <Loader2 className="h-4 w-4 animate-spin" />} {t("auth.verifyContinue")}
       </button>
       <div className="flex items-center justify-between text-[12.5px]">
         <button
@@ -544,7 +555,7 @@ function PhonePanel({ onUseEmail }: { onUseEmail: () => void }) {
           }}
           className="text-ink/55 hover:text-ink"
         >
-          Change number
+          {t("auth.changeNumber")}
         </button>
         <button
           type="button"
@@ -552,7 +563,7 @@ function PhonePanel({ onUseEmail }: { onUseEmail: () => void }) {
           onClick={() => sendCode()}
           className="font-semibold text-ink disabled:text-ink/35"
         >
-          {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
+          {cooldown > 0 ? t("auth.resendIn", { seconds: cooldown }) : t("auth.resendOtp")}
         </button>
       </div>
     </div>

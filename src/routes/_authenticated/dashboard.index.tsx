@@ -20,11 +20,22 @@ import {
   Heart,
   MessageSquare,
 } from "lucide-react";
+import { pageHead } from "@/lib/site";
 import { ShareDialog } from "@/components/nestly/ShareDialog";
 import { fetchOwnerListingStats, type ListingStats } from "@/lib/listing-engagement";
+import { useServerFn } from "@tanstack/react-start";
+import { ListingQualityCard } from "@/components/nestly/owner/ListingQualityCard";
+import { BoostListingButton } from "@/components/money/BoostListingButton";
+import { getOwnerQualitySignals, type OwnerQualitySignals } from "@/lib/listing-quality.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   component: MyListings,
+  head: () =>
+    pageHead({
+      title: "My listings",
+      description: "Manage, publish and improve your Nestly listings.",
+      path: "/dashboard",
+    }),
 });
 
 interface Row {
@@ -36,6 +47,13 @@ interface Row {
   price_amount: number;
   cover_photo_url: string | null;
   updated_at: string;
+  description: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  amenities: string[] | null;
+  deposit_amount: number | null;
+  available_from: string | null;
+  property_type: string | null;
 }
 
 function MyListings() {
@@ -44,6 +62,8 @@ function MyListings() {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"all" | "published" | "draft" | "archived">("all");
   const [stats, setStats] = useState<Record<string, ListingStats>>({});
+  const [signals, setSignals] = useState<OwnerQualitySignals | null>(null);
+  const fetchSignals = useServerFn(getOwnerQualitySignals);
 
   async function load() {
     const {
@@ -52,7 +72,9 @@ function MyListings() {
     if (!user) return;
     const { data, error } = await supabase
       .from("listings")
-      .select("id, title, status, mode, city, price_amount, cover_photo_url, updated_at")
+      .select(
+        "id, title, status, mode, city, price_amount, cover_photo_url, updated_at, description, latitude, longitude, amenities, deposit_amount, available_from, property_type",
+      )
       .eq("owner_id", user.id)
       .order("updated_at", { ascending: false });
     if (error) toast.error(error.message);
@@ -62,6 +84,9 @@ function MyListings() {
       fetchOwnerListingStats(list.map((r) => r.id))
         .then(setStats)
         .catch(() => {});
+      fetchSignals({ data: { listingIds: list.slice(0, 200).map((r) => r.id) } })
+        .then(setSignals)
+        .catch(() => setSignals(null));
     }
   }
 
@@ -161,6 +186,18 @@ function MyListings() {
                 className="inline-flex items-center gap-1.5 rounded-full bg-cream px-4 py-2 text-[13px] font-medium text-ink transition hover:bg-white"
               >
                 <Plus className="h-3.5 w-3.5" /> New listing
+              </Link>
+              <Link
+                to="/dashboard/import"
+                className="inline-flex items-center gap-1.5 rounded-full border border-cream/25 px-4 py-2 text-[13px] text-cream/85 hover:border-cream hover:text-cream"
+              >
+                Import from WhatsApp
+              </Link>
+              <Link
+                to="/dashboard/referrals"
+                className="inline-flex items-center gap-1.5 rounded-full border border-cream/25 px-4 py-2 text-[13px] text-cream/85 hover:border-cream hover:text-cream"
+              >
+                Refer an owner
               </Link>
               <Link
                 to="/dashboard/saved"
@@ -266,6 +303,7 @@ function MyListings() {
                 <ListingCard
                   row={r}
                   stats={stats[r.id]}
+                  signals={signals}
                   onShare={() => setShareRow(r)}
                   onToggle={() => toggleStatus(r)}
                   onRemove={() => remove(r)}
@@ -307,12 +345,14 @@ function HeroStat({
 function ListingCard({
   row: r,
   stats,
+  signals,
   onShare,
   onToggle,
   onRemove,
 }: {
   row: Row;
   stats?: ListingStats;
+  signals?: OwnerQualitySignals | null;
   onShare: () => void;
   onToggle: () => void;
   onRemove: () => void;
@@ -383,6 +423,21 @@ function ListingCard({
           </p>
         </div>
 
+        {signals?.byListing[r.id] && (
+          <ListingQualityCard
+            compact
+            listing={r}
+            photosCount={signals.byListing[r.id].photos}
+            units={{ count: signals.byListing[r.id].units }}
+            engagement={stats}
+            signals={{
+              ownerVerified: signals.ownerVerified,
+              hasVideo: signals.byListing[r.id].hasVideo,
+              verifiedPhotos: signals.byListing[r.id].verifiedPhotos,
+            }}
+          />
+        )}
+
         <div className="mt-1 flex items-center gap-1.5 border-t border-border/60 pt-3">
           <button
             type="button"
@@ -399,6 +454,11 @@ function ListingCard({
               </>
             )}
           </button>
+          <BoostListingButton
+            listingId={r.id}
+            status={r.status}
+            className="inline-flex items-center gap-1 rounded-full border border-border/70 px-2.5 py-1.5 text-[12px] font-medium text-ink/80 transition hover:border-ink/30 hover:text-ink"
+          />
           {r.status === "published" && (
             <button
               type="button"

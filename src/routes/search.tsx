@@ -12,7 +12,6 @@ import { CommuteFilter } from "@/components/nestly/CommuteFilter";
 import { useInfiniteQuery, keepPreviousData } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  commuteMinutes,
   getDest,
   haversineKm,
   isCommuteMode,
@@ -23,7 +22,6 @@ import {
   formatMoney,
   hasCoords,
   parsePropertyTypes,
-  PROPERTY_TYPE_LABEL,
   PROPERTY_TYPES,
   PROPERTY_TYPE_ICON,
   searchParamsToFilters,
@@ -31,7 +29,10 @@ import {
 } from "@/lib/listings-data";
 import { searchListings } from "@/lib/public-listings.functions";
 import { useAuth } from "@/hooks/use-auth";
+import { useRoutedCommute } from "@/hooks/use-routed-commute";
 import { pageHead } from "@/lib/site";
+import { NotificationBell } from "@/components/nestly/NotificationBell";
+import { LanguageSwitcher, useT, type TFunction } from "@/lib/i18n";
 import {
   PlaceAutocomplete,
   PUNE_NEIGHBORHOODS,
@@ -120,6 +121,19 @@ export const Route = createFileRoute("/search")({
 
 type Bounds = { west: number; south: number; east: number; north: number };
 
+/** True at the `lg` breakpoint. Always false during SSR and the first render. */
+function useIsDesktop(): boolean {
+  const [v, setV] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const on = () => setV(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return v;
+}
+
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
   const key = JSON.stringify(value);
@@ -161,6 +175,7 @@ function SearchPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const t = useT();
   const href = useRouterState({ select: (s) => s.location.href });
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -255,6 +270,14 @@ function SearchPage() {
     return m;
   }, [loaded, anchor?.lat, anchor?.lng]);
 
+  // Road-routed commute minutes when the server has routing configured; the
+  // hook falls back to the straight-line estimate per listing otherwise.
+  const geoLoaded = useMemo(
+    () => (commuteActive ? loaded.filter(hasCoords) : []),
+    [loaded, commuteActive],
+  );
+  const rc = useRoutedCommute(dest, cmode, geoLoaded, commuteActive);
+
   const results = useMemo(() => {
     let out: Listing[] = loaded;
     if (placeMode && distances)
@@ -262,7 +285,7 @@ function SearchPage() {
     if (commuteActive && dest) {
       out = out
         .filter(hasCoords)
-        .map((l) => ({ l, m: commuteMinutes({ lat: l.lat, lng: l.lng }, dest, cmode) }))
+        .map((l) => ({ l, m: rc.get(l.id)?.minutes ?? Infinity }))
         .filter((x) => x.m <= search.cmax)
         .sort((a, b) => a.m - b.m)
         .map((x) => x.l);
@@ -272,17 +295,7 @@ function SearchPage() {
         .sort((a, b) => (distances.get(a.id) ?? Infinity) - (distances.get(b.id) ?? Infinity));
     }
     return out;
-  }, [
-    loaded,
-    placeMode,
-    distances,
-    radiusKm,
-    commuteActive,
-    dest,
-    cmode,
-    search.cmax,
-    search.sort,
-  ]);
+  }, [loaded, placeMode, distances, radiusKm, commuteActive, dest, rc, search.cmax, search.sort]);
   const clientFiltered = placeMode || commuteActive;
   const count = clientFiltered ? results.length : serverTotal;
   const hasMore = Boolean(query.hasNextPage);
@@ -461,15 +474,25 @@ function SearchPage() {
     setSearchInArea(false);
     navigate({ search: { mode: search.mode } as never });
   };
+  // Desktop and mobile toolbars are both mounted (CSS decides which shows), so
+  // mount the notification bell in only one of them to avoid duplicate feeds.
+  const isDesktop = useIsDesktop();
+  const bell = <NotificationBell />;
   const authLink = authLoading ? null : (
-    <Link
-      to={user ? "/dashboard" : "/auth"}
-      search={(user ? undefined : { redirect: href }) as never}
-      className="inline-flex shrink-0 items-center rounded-full border border-border bg-card px-3 py-1.5 text-[12px] font-semibold text-ink transition hover:-translate-y-0.5 hover:shadow-tactile"
-    >
-      {user ? "Dashboard" : "Sign in"}
-    </Link>
+    <span className="inline-flex shrink-0 items-center gap-1.5">
+      <Link
+        to={user ? "/dashboard" : "/auth"}
+        search={(user ? undefined : { redirect: href }) as never}
+        className="inline-flex shrink-0 items-center rounded-full border border-border bg-card px-3 py-1.5 text-[12px] font-semibold text-ink transition hover:-translate-y-0.5 hover:shadow-tactile"
+      >
+        {user ? t("nav.dashboard") : t("nav.signIn")}
+      </Link>
+    </span>
   );
+  const countLabel = (approx: boolean) =>
+    count === 1 && !approx
+      ? t("search.resultsOne")
+      : t("search.results", { count: `${count}${approx ? "+" : ""}` });
 
   return (
     <div className="flex min-h-svh flex-col bg-background">
@@ -478,9 +501,15 @@ function SearchPage() {
         search={search}
         onChange={update}
         count={count}
-        countApprox={clientFiltered && hasMore}
+        countLabel={countLabel(clientFiltered && hasMore)}
+        commuteSource={rc.routed ? "routed" : "approx"}
         canSortByDistance={Boolean(anchor)}
-        authLink={authLink}
+        authLink={
+          <>
+            {isDesktop && bell}
+            {authLink}
+          </>
+        }
         onPickPlace={pickPlace}
         center={viewport.center}
         zoom={viewport.zoom}
@@ -496,9 +525,9 @@ function SearchPage() {
         <div className="pointer-events-auto -mb-4 mt-3 inline-flex items-center gap-1 rounded-full border border-border bg-card p-1 text-xs font-semibold text-ink shadow-tactile">
           {(
             [
-              ["list", "List only"],
-              ["split", "Split"],
-              ["map", "Map only"],
+              ["list", t("search.viewList")],
+              ["split", t("search.viewSplit")],
+              ["map", t("search.viewMap")],
             ] as const
           ).map(([v, label]) => (
             <button
@@ -521,12 +550,12 @@ function SearchPage() {
               onChange={(e) => setSearchInArea(e.target.checked)}
               className="h-3.5 w-3.5 accent-primary"
             />
-            Search as I move the map
+            {t("search.searchAsMove")}
           </label>
         )}
         {search.view !== "list" && flyTo && (
           <div className="pointer-events-auto -mb-4 mt-3 inline-flex items-center gap-1 rounded-full border border-border bg-card px-1.5 py-1 text-xs font-semibold text-ink shadow-tactile">
-            <span className="pl-2 pr-1 text-ink/60">Radius</span>
+            <span className="pl-2 pr-1 text-ink/60">{t("search.radius")}</span>
             {[1, 2, 4, 6, 10].map((km) => (
               <button
                 key={km}
@@ -537,7 +566,7 @@ function SearchPage() {
                   radiusKm === km ? "bg-ink text-cream" : "text-ink/70 hover:bg-muted"
                 }`}
               >
-                {km} km
+                {t("units.km", { count: km })}
               </button>
             ))}
           </div>
@@ -557,9 +586,10 @@ function SearchPage() {
                 : "text-ink/60"
             }`}
           >
-            {v}
+            {v === "list" ? t("search.listView") : t("search.mapView")}
           </button>
         ))}
+        <LanguageSwitcher className="absolute right-4" />
       </div>
 
       {/* Mobile filters */}
@@ -578,7 +608,7 @@ function SearchPage() {
         </div>
         {flyTo && (
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide px-4 pt-2 text-[11px] font-semibold text-ink">
-            <span className="shrink-0 text-ink/60">Radius</span>
+            <span className="shrink-0 text-ink/60">{t("search.radius")}</span>
             {[1, 2, 4, 6, 10].map((km) => (
               <button
                 key={km}
@@ -589,7 +619,7 @@ function SearchPage() {
                   radiusKm === km ? "bg-ink text-cream" : "bg-muted text-ink/70"
                 }`}
               >
-                {km} km
+                {t("units.km", { count: km })}
               </button>
             ))}
           </div>
@@ -605,18 +635,18 @@ function SearchPage() {
                   search.mode === m ? "bg-card text-ink shadow-tactile" : "text-ink/60"
                 }`}
               >
-                {m === "rent" ? "Rent" : "Sale"}
+                {m === "rent" ? t("nav.rent") : t("search.sale")}
               </button>
             ))}
           </div>
           <label className="flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs">
-            <span className="text-ink/50">Type</span>
+            <span className="text-ink/50">{t("search.typeShort")}</span>
             <select
               value={typeValue(search.type)}
               onChange={(e) => update({ type: e.target.value })}
               className="cursor-pointer bg-transparent font-medium text-ink focus:outline-none"
             >
-              {typeOptions(search.type, true).map(([v, l]) => (
+              {typeOptions(t, search.type, true).map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
                 </option>
@@ -624,18 +654,13 @@ function SearchPage() {
             </select>
           </label>
           <label className="flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs">
-            <span className="text-ink/50">Furn</span>
+            <span className="text-ink/50">{t("search.furnShort")}</span>
             <select
               value={search.furn}
               onChange={(e) => update({ furn: e.target.value })}
               className="cursor-pointer bg-transparent font-medium text-ink focus:outline-none"
             >
-              {[
-                ["any", "Any"],
-                ["furnished", "Furnished"],
-                ["semi", "Semi"],
-                ["unfurnished", "Unfurn"],
-              ].map(([v, l]) => (
+              {furnOptions(t, true).map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
                 </option>
@@ -646,17 +671,18 @@ function SearchPage() {
             value={search.max || ""}
             onChange={(e) => update({ max: Number(e.target.value) || 0 })}
             inputMode="numeric"
-            placeholder={search.mode === "rent" ? "Max ₹/mo" : "Max ₹"}
+            placeholder={search.mode === "rent" ? t("search.maxPerMonth") : t("search.maxRupees")}
+            aria-label={t("search.maxPrice")}
             className="tabular w-24 shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-xs placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-primary"
           />
           <label className="flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs">
-            <span className="text-ink/50">Sort</span>
+            <span className="text-ink/50">{t("search.sortShort")}</span>
             <select
               value={search.sort}
               onChange={(e) => update({ sort: e.target.value })}
               className="cursor-pointer bg-transparent font-medium text-ink focus:outline-none"
             >
-              {sortOptions(Boolean(anchor)).map(([v, l]) => (
+              {sortOptions(t, Boolean(anchor)).map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
                 </option>
@@ -664,13 +690,13 @@ function SearchPage() {
             </select>
           </label>
           <label className="flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs">
-            <span className="text-ink/50">Beds</span>
+            <span className="text-ink/50">{t("search.bedsShort")}</span>
             <select
               value={String(search.beds || 0)}
               onChange={(e) => update({ beds: Number(e.target.value) })}
               className="cursor-pointer bg-transparent font-medium text-ink focus:outline-none"
             >
-              {BEDS_OPTIONS.map(([v, l]) => (
+              {bedsOptions(t).map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
                 </option>
@@ -678,9 +704,9 @@ function SearchPage() {
             </select>
           </label>
           <span className="ml-1 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-ink/50">
-            {count}
-            {clientFiltered && hasMore ? "+" : ""} {count === 1 ? "home" : "homes"}
+            {countLabel(clientFiltered && hasMore)}
           </span>
+          {!isDesktop && bell}
           {authLink}
         </div>
       </div>
@@ -706,15 +732,15 @@ function SearchPage() {
             {query.isError && !query.data ? (
               <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center">
                 <h2 className="font-display text-2xl font-semibold text-ink">
-                  We couldn't load listings.
+                  {t("errors.loadListings")}
                 </h2>
-                <p className="mt-2 text-sm text-ink/60">Check your connection and try again.</p>
+                <p className="mt-2 text-sm text-ink/60">{t("errors.checkConnection")}</p>
                 <button
                   type="button"
                   onClick={() => void query.refetch()}
                   className="mt-5 inline-flex rounded-full bg-ink px-5 py-2 text-sm font-semibold text-cream shadow-tactile hover:-translate-y-0.5 hover:shadow-lift"
                 >
-                  Try again
+                  {t("actions.retry")}
                 </button>
               </div>
             ) : query.isLoading && !query.data ? (
@@ -752,11 +778,11 @@ function SearchPage() {
                       disabled={query.isFetchingNextPage}
                       className="rounded-full border border-border bg-card px-5 py-2 text-sm font-semibold text-ink shadow-tactile disabled:opacity-60"
                     >
-                      {query.isFetchingNextPage ? "Loading more…" : "Load more"}
+                      {query.isFetchingNextPage ? t("search.loadingMore") : t("actions.loadMore")}
                     </button>
                   ) : results.length > PAGE_SIZE ? (
                     <span className="text-xs text-ink/45">
-                      You've seen all {results.length} homes
+                      {t("search.seenAll", { count: results.length })}
                     </span>
                   ) : null}
                 </div>
@@ -779,7 +805,7 @@ function SearchPage() {
             <Suspense
               fallback={
                 <div className="grid h-full place-items-center text-sm text-ink/50">
-                  Loading map…
+                  {t("search.loadingMap")}
                 </div>
               }
             >
@@ -836,20 +862,24 @@ function SearchPage() {
                           <button
                             type="button"
                             onClick={() => setSelectedId(null)}
-                            aria-label="Close preview"
+                            aria-label={t("search.closePreview")}
                             className="-mr-1 -mt-1 rounded-full px-2 py-1 text-lg leading-none text-ink/50 hover:bg-muted hover:text-ink"
                           >
                             ×
                           </button>
                         </div>
                         <div className="tabular mt-1 text-[12px] text-ink/60">
-                          {l.beds} bd · {l.baths} ba{l.areaSqft ? ` · ${l.areaSqft} sqft` : ""}
+                          {t("common.beds", { count: l.beds })} ·{" "}
+                          {t("common.baths", { count: l.baths })}
+                          {l.areaSqft ? ` · ${l.areaSqft} ${t("units.sqft")}` : ""}
                         </div>
                         <div className="mt-2 flex items-center justify-between gap-2">
                           <div className="tabular text-sm font-semibold text-ink">
                             {formatMoney(l.price)}
                             {isRent && (
-                              <span className="text-[11px] font-medium text-ink/50">/mo</span>
+                              <span className="text-[11px] font-medium text-ink/50">
+                                {t("units.perMo")}
+                              </span>
                             )}
                           </div>
                           <Link
@@ -857,7 +887,7 @@ function SearchPage() {
                             params={{ id: l.id }}
                             className="rounded-full bg-ink px-3 py-1.5 text-[11px] font-semibold text-background hover:bg-ink/90"
                           >
-                            View details →
+                            {t("actions.viewDetails")} →
                           </Link>
                         </div>
                       </div>
@@ -870,36 +900,38 @@ function SearchPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
-                      Searched location
+                      {t("search.searchedLocation")}
                     </div>
                     <div className="mt-1 truncate text-sm font-semibold text-ink">
-                      {flyTo.label ?? "Selected place"}
+                      {flyTo.label ?? t("search.selectedPlace")}
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setFlyTo(null)}
                     className="-mr-1 -mt-1 rounded-full px-2 py-1 text-lg leading-none text-ink/50 hover:bg-muted hover:text-ink"
-                    aria-label="Clear searched location"
+                    aria-label={t("search.clearLocation")}
                   >
                     ×
                   </button>
                 </div>
                 <dl className="mt-3 grid grid-cols-3 gap-2 text-[11px]">
                   <div className="rounded-lg bg-muted/70 p-2">
-                    <dt className="text-ink/50">{placeMode ? "Within" : "Nearby"}</dt>
+                    <dt className="text-ink/50">
+                      {placeMode ? t("search.within") : t("listing.nearby")}
+                    </dt>
                     <dd className="tabular mt-0.5 text-sm font-semibold text-ink">
                       {nearIds?.size ?? 0}
                     </dd>
                   </div>
                   <div className="rounded-lg bg-muted/70 p-2">
-                    <dt className="text-ink/50">Radius</dt>
+                    <dt className="text-ink/50">{t("search.radius")}</dt>
                     <dd className="tabular mt-0.5 text-sm font-semibold text-ink">
-                      {radiusKm.toFixed(1)} km
+                      {t("units.km", { count: radiusKm.toFixed(1) })}
                     </dd>
                   </div>
                   <div className="rounded-lg bg-muted/70 p-2">
-                    <dt className="text-ink/50">Total</dt>
+                    <dt className="text-ink/50">{t("search.total")}</dt>
                     <dd className="tabular mt-0.5 text-sm font-semibold text-ink">{count}</dd>
                   </div>
                 </dl>
@@ -913,7 +945,7 @@ function SearchPage() {
                     rel="noreferrer"
                     className="font-semibold text-primary hover:underline"
                   >
-                    Directions →
+                    {t("search.directions")} →
                   </a>
                 </div>
               </div>
@@ -934,11 +966,12 @@ function RecentTargetsRow({
   onPick: (r: RecentTarget) => void;
   onRemove: (label: string) => void;
 }) {
+  const t = useT();
   return (
     <div className="border-b border-border/60 bg-background/95 backdrop-blur">
       <div className="mx-auto flex max-w-[100rem] items-center gap-2 overflow-x-auto scrollbar-hide px-4 py-2 sm:px-6">
         <span className="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/50">
-          <Clock className="h-3 w-3" /> Recent
+          <Clock className="h-3 w-3" /> {t("search.recent")}
         </span>
         {recents.map((r) => (
           <span
@@ -949,17 +982,17 @@ function RecentTargetsRow({
               type="button"
               onClick={() => onPick(r)}
               className="inline-flex items-center gap-1.5"
-              title={`Re-run ${r.label} · ${r.radiusKm.toFixed(1)} km`}
+              title={t("search.rerun", { label: r.label, km: r.radiusKm.toFixed(1) })}
             >
               <span className="max-w-[10rem] truncate">{r.label}</span>
               <span className="tabular text-[10px] font-medium text-ink/50">
-                {r.radiusKm.toFixed(1)} km
+                {t("units.km", { count: r.radiusKm.toFixed(1) })}
               </span>
             </button>
             <button
               type="button"
               onClick={() => onRemove(r.label)}
-              aria-label={`Remove ${r.label} from recents`}
+              aria-label={t("search.removeRecent", { label: r.label })}
               className="ml-0.5 rounded-full p-1 text-ink/40 hover:bg-muted hover:text-ink"
             >
               <X className="h-3 w-3" />
@@ -975,7 +1008,8 @@ function FiltersBar({
   search,
   onChange,
   count,
-  countApprox,
+  countLabel,
+  commuteSource,
   canSortByDistance,
   authLink,
   onPickPlace,
@@ -987,7 +1021,8 @@ function FiltersBar({
   search: z.infer<typeof searchSchema>;
   onChange: (patch: Record<string, unknown>) => void;
   count: number;
-  countApprox: boolean;
+  countLabel: string;
+  commuteSource: "routed" | "approx";
   canSortByDistance: boolean;
   authLink: React.ReactNode;
   onPickPlace: (p: PickedPlace) => void;
@@ -996,6 +1031,7 @@ function FiltersBar({
   radiusKm: number;
   bounds: { west: number; south: number; east: number; north: number } | null;
 }) {
+  const t = useT();
   return (
     <div className="sticky top-0 z-30 border-b border-border/60 bg-background/95 backdrop-blur hidden lg:block">
       <div className="mx-auto flex max-w-[100rem] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
@@ -1009,7 +1045,7 @@ function FiltersBar({
                 search.mode === m ? "bg-card text-ink shadow-tactile" : "text-ink/60"
               }`}
             >
-              {m === "rent" ? "For rent" : "For sale"}
+              {m === "rent" ? t("common.forRent") : t("common.forSale")}
             </button>
           ))}
         </div>
@@ -1028,53 +1064,50 @@ function FiltersBar({
         <Select
           value={typeValue(search.type)}
           onChange={(v) => onChange({ type: v })}
-          label="Type"
-          options={typeOptions(search.type, false)}
+          label={t("search.propertyType")}
+          options={typeOptions(t, search.type, false)}
         />
         <Select
           value={String(search.beds || 0)}
           onChange={(v) => onChange({ beds: Number(v) })}
-          label="Bedrooms"
-          options={BEDS_OPTIONS}
+          label={t("search.bedrooms")}
+          options={bedsOptions(t)}
         />
         <Select
           value={search.furn}
           onChange={(v) => onChange({ furn: v })}
-          label="Furnishing"
-          options={[
-            ["any", "Any"],
-            ["furnished", "Furnished"],
-            ["semi", "Semi"],
-            ["unfurnished", "Unfurnished"],
-          ]}
+          label={t("search.furnishing")}
+          options={furnOptions(t, false)}
         />
         <input
           value={search.max || ""}
           onChange={(e) => onChange({ max: Number(e.target.value) || 0 })}
           inputMode="numeric"
-          placeholder={search.mode === "rent" ? "Max ₹/mo" : "Max ₹"}
+          placeholder={search.mode === "rent" ? t("search.maxPerMonth") : t("search.maxRupees")}
+          aria-label={t("search.maxPrice")}
           className="tabular w-32 rounded-full border border-border bg-card px-4 py-2 text-sm placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-primary"
         />
 
         <div className="ml-auto flex items-center gap-3">
           <span className="text-xs font-semibold uppercase tracking-wide text-ink/50">
-            {count}
-            {countApprox ? "+" : ""} {count === 1 ? "home" : "homes"}
+            {countLabel}
           </span>
           <CommuteFilter
             destKey={search.dest}
             mode={search.cmode}
             minutes={search.cmax}
             onChange={onChange}
+            source={commuteSource}
           />
           <SaveSearchButton params={search} resultCount={count} />
           <ShareSearchButton />
           <Select
             value={search.sort}
             onChange={(v) => onChange({ sort: v })}
-            label="Sort"
-            options={sortOptions(canSortByDistance)}
+            label={t("search.sortBy")}
+            options={sortOptions(t, canSortByDistance)}
           />
+          <LanguageSwitcher />
           {authLink}
         </div>
       </div>
@@ -1111,42 +1144,56 @@ function Select({
   );
 }
 
-const BEDS_OPTIONS: [string, string][] = [
-  ["0", "Any beds"],
-  ["1", "1+ bed"],
-  ["2", "2+ beds"],
-  ["3", "3+ beds"],
-  ["4", "4+ beds"],
-];
+function bedsOptions(t: TFunction): [string, string][] {
+  return [
+    ["0", t("search.anyBeds")],
+    ...[1, 2, 3, 4].map((n) => [String(n), t("search.bedsPlus", { count: n })] as [string, string]),
+  ];
+}
+
+function furnOptions(t: TFunction, short: boolean): [string, string][] {
+  return [
+    ["any", t("search.any")],
+    ["furnished", t("furnishing.furnished")],
+    ["semi", short ? t("search.semiShort") : t("furnishing.semi")],
+    ["unfurnished", short ? t("search.unfurnShort") : t("furnishing.unfurnished")],
+  ];
+}
 
 function typeValue(raw: string): string {
   const t = parsePropertyTypes(raw);
   return t.length ? t.join(",") : "any";
 }
 
-function typeOptions(raw: string, short: boolean): [string, string][] {
+function typeOptions(t: TFunction, raw: string, short: boolean): [string, string][] {
   const opts: [string, string][] = [
-    ["any", short ? "Any" : "Any type"],
-    ...PROPERTY_TYPES.map((t) => [t, PROPERTY_TYPE_LABEL[t]] as [string, string]),
+    ["any", short ? t("search.any") : t("search.anyType")],
+    ...PROPERTY_TYPES.map((p) => [p, t(`propertyType.${p}`)] as [string, string]),
   ];
-  const t = parsePropertyTypes(raw);
-  if (t.length > 1) opts.push([t.join(","), t.map((x) => PROPERTY_TYPE_LABEL[x]).join(" + ")]);
+  const picked = parsePropertyTypes(raw);
+  if (picked.length > 1)
+    opts.push([picked.join(","), picked.map((x) => t(`propertyType.${x}`)).join(" + ")]);
   return opts;
 }
 
-function sortOptions(withDistance: boolean): [string, string][] {
+function sortOptions(t: TFunction, withDistance: boolean): [string, string][] {
   const opts: [string, string][] = [
-    ["fresh", "Newest"],
-    ["price-asc", "Price ↑"],
-    ["price-desc", "Price ↓"],
+    ["fresh", t("search.sortNewest")],
+    ["price-asc", t("search.priceUp")],
+    ["price-desc", t("search.priceDown")],
   ];
-  if (withDistance) opts.push(["distance", "Closest to place"]);
+  if (withDistance) opts.push(["distance", t("search.sortClosest")]);
   return opts;
 }
 
 function ResultsSkeleton() {
+  const t = useT();
   return (
-    <div className="grid gap-5 sm:grid-cols-2" aria-busy="true" aria-label="Loading listings">
+    <div
+      className="grid gap-5 sm:grid-cols-2"
+      aria-busy="true"
+      aria-label={t("search.loadingListings")}
+    >
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="overflow-hidden rounded-3xl border border-border bg-card">
           <div className="aspect-[4/3] animate-pulse bg-muted" />
@@ -1161,27 +1208,25 @@ function ResultsSkeleton() {
 }
 
 function EmptyState({ filtersActive, onReset }: { filtersActive: boolean; onReset: () => void }) {
+  const t = useT();
   if (!filtersActive) {
     return (
       <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center">
-        <h2 className="font-display text-2xl font-semibold text-ink">No homes listed here yet.</h2>
-        <p className="mt-2 text-sm text-ink/60">
-          Nestly is just getting started in Pune. Check back soon — or if you have a place, be one
-          of the first owners to list it.
-        </p>
+        <h2 className="font-display text-2xl font-semibold text-ink">{t("search.emptyTitle")}</h2>
+        <p className="mt-2 text-sm text-ink/60">{t("search.emptyBody")}</p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <Link
             to="/dashboard/new"
             className="inline-flex rounded-full bg-ink px-5 py-2 text-sm font-semibold text-cream shadow-tactile hover:-translate-y-0.5 hover:shadow-lift"
           >
-            List your place
+            {t("nav.listYourPlace")}
           </Link>
           <Link
             to="/search"
             search={{ mode: "sale" } as never}
             className="inline-flex rounded-full border border-border px-5 py-2 text-sm font-semibold text-ink"
           >
-            Try homes for sale
+            {t("search.trySale")}
           </Link>
         </div>
       </div>
@@ -1189,22 +1234,21 @@ function EmptyState({ filtersActive, onReset }: { filtersActive: boolean; onRese
   }
   return (
     <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center">
-      <h2 className="font-display text-2xl font-semibold text-ink">No matches — yet.</h2>
-      <p className="mt-2 text-sm text-ink/60">
-        Try widening your budget, a bigger radius, or clearing a filter.
-      </p>
+      <h2 className="font-display text-2xl font-semibold text-ink">{t("search.noMatchTitle")}</h2>
+      <p className="mt-2 text-sm text-ink/60">{t("search.noMatchBody")}</p>
       <button
         type="button"
         onClick={onReset}
         className="mt-5 inline-flex rounded-full bg-ink px-5 py-2 text-sm font-semibold text-cream shadow-tactile hover:-translate-y-0.5 hover:shadow-lift"
       >
-        Clear filters
+        {t("search.clearFilters")}
       </button>
     </div>
   );
 }
 
 function ListYourPlaceBanner() {
+  const t = useT();
   return (
     <Link
       to="/dashboard/new"
@@ -1231,17 +1275,15 @@ function ListYourPlaceBanner() {
       <div className="relative min-w-0 flex-1">
         <div className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white/90 ring-1 ring-white/15">
           <span className="h-1.5 w-1.5 rounded-full bg-teal" />
-          0% broker fees
+          {t("search.bannerBadge")}
         </div>
         <h3 className="font-display text-base font-bold leading-tight sm:text-lg">
-          List your place on Nestly — rent or sell in minutes
+          {t("search.bannerTitle")}
         </h3>
-        <p className="mt-0.5 truncate text-xs text-white/70 sm:text-sm">
-          Photos, AI-assisted details, live preview. Free to list, no brokerage.
-        </p>
+        <p className="mt-0.5 truncate text-xs text-white/70 sm:text-sm">{t("search.bannerSub")}</p>
       </div>
       <div className="relative hidden shrink-0 items-center gap-2 rounded-full bg-coral px-4 py-2 text-sm font-semibold text-primary-foreground shadow-tactile transition group-hover:translate-x-0.5 sm:inline-flex">
-        Upload property
+        {t("search.uploadProperty")}
         <svg
           viewBox="0 0 24 24"
           className="h-4 w-4"

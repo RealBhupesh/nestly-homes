@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as RoommatesRouteImport } from './routes/roommates'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -20,6 +22,9 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as NeighborhoodsIndexRouteImport } from './routes/neighborhoods.index'
+import { Route as NeighborhoodsSlugRouteImport } from './routes/neighborhoods.$slug'
+import { Route as NearSlugRouteImport } from './routes/near.$slug'
 import { Route as ListingIdRouteImport } from './routes/listing.$id'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -28,24 +33,47 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as ApiPublicThumbRouteImport } from './routes/api/public/thumb'
 import { Route as ApiPublicListingsRouteImport } from './routes/api/public/listings'
 import { Route as ApiPublicGeocodeRouteImport } from './routes/api/public/geocode'
+import { Route as AuthenticatedJoinTokenRouteImport } from './routes/_authenticated/join.$token'
 import { Route as AuthenticatedDashboardVerifyRouteImport } from './routes/_authenticated/dashboard.verify'
 import { Route as AuthenticatedDashboardToursRouteImport } from './routes/_authenticated/dashboard.tours'
+import { Route as AuthenticatedDashboardTenantVerificationRouteImport } from './routes/_authenticated/dashboard.tenant-verification'
 import { Route as AuthenticatedDashboardSavedRouteImport } from './routes/_authenticated/dashboard.saved'
+import { Route as AuthenticatedDashboardRoommatesRouteImport } from './routes/_authenticated/dashboard.roommates'
+import { Route as AuthenticatedDashboardReferralsRouteImport } from './routes/_authenticated/dashboard.referrals'
+import { Route as AuthenticatedDashboardNotificationsRouteImport } from './routes/_authenticated/dashboard.notifications'
 import { Route as AuthenticatedDashboardNewRouteImport } from './routes/_authenticated/dashboard.new'
 import { Route as AuthenticatedDashboardInboxRouteImport } from './routes/_authenticated/dashboard.inbox'
+import { Route as AuthenticatedDashboardImportRouteImport } from './routes/_authenticated/dashboard.import'
+import { Route as AuthenticatedDashboardBoostRouteImport } from './routes/_authenticated/dashboard.boost'
 import { Route as AuthenticatedDashboardAccountRouteImport } from './routes/_authenticated/dashboard.account'
 import { Route as AuthenticatedAdminVerificationsRouteImport } from './routes/_authenticated/admin.verifications'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
+import { Route as AuthenticatedAdminServicesRouteImport } from './routes/_authenticated/admin.services'
 import { Route as AuthenticatedAdminSearchesRouteImport } from './routes/_authenticated/admin.searches'
+import { Route as AuthenticatedAdminRiskRouteImport } from './routes/_authenticated/admin.risk'
 import { Route as AuthenticatedAdminReviewsRouteImport } from './routes/_authenticated/admin.reviews'
 import { Route as AuthenticatedAdminReportsRouteImport } from './routes/_authenticated/admin.reports'
 import { Route as AuthenticatedAdminPhotosRouteImport } from './routes/_authenticated/admin.photos'
+import { Route as AuthenticatedAdminPaymentsRouteImport } from './routes/_authenticated/admin.payments'
 import { Route as AuthenticatedAdminListingsRouteImport } from './routes/_authenticated/admin.listings'
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin.audit'
 import { Route as AuthenticatedAdminAnalyticsRouteImport } from './routes/_authenticated/admin.analytics'
+import { Route as AuthenticatedDashboardRentIndexRouteImport } from './routes/_authenticated/dashboard.rent.index'
+import { Route as AuthenticatedDashboardGroupsIndexRouteImport } from './routes/_authenticated/dashboard.groups.index'
+import { Route as AuthenticatedDashboardAgreementsIndexRouteImport } from './routes/_authenticated/dashboard.agreements.index'
 import { Route as ApiPublicListingsIdRouteImport } from './routes/api/public/listings.$id'
+import { Route as ApiPublicHooksWhatsappRouteImport } from './routes/api/public/hooks/whatsapp'
 import { Route as ApiPublicHooksSavedSearchAlertsRouteImport } from './routes/api/public/hooks/saved-search-alerts'
+import { Route as ApiPublicHooksRentRemindersRouteImport } from './routes/api/public/hooks/rent-reminders'
+import { Route as ApiPublicHooksRazorpayRouteImport } from './routes/api/public/hooks/razorpay'
+import { Route as ApiPublicHooksBoostsExpireRouteImport } from './routes/api/public/hooks/boosts-expire'
+import { Route as AuthenticatedReceiptRentTenancyIdRouteImport } from './routes/_authenticated/receipt.rent.$tenancyId'
+import { Route as AuthenticatedReceiptBoostPaymentIdRouteImport } from './routes/_authenticated/receipt.boost.$paymentId'
+import { Route as AuthenticatedDashboardRentTenancyIdRouteImport } from './routes/_authenticated/dashboard.rent.$tenancyId'
+import { Route as AuthenticatedDashboardGroupsIdRouteImport } from './routes/_authenticated/dashboard.groups.$id'
+import { Route as AuthenticatedDashboardAgreementsNewRouteImport } from './routes/_authenticated/dashboard.agreements.new'
+import { Route as AuthenticatedDashboardAgreementsAgreementIdRouteImport } from './routes/_authenticated/dashboard.agreements.$agreementId'
 import { Route as AuthenticatedDashboardIdEditRouteImport } from './routes/_authenticated/dashboard.$id.edit'
 import { Route as AuthenticatedAdminUsersUserIdRouteImport } from './routes/_authenticated/admin.users.$userId'
 
@@ -59,9 +87,19 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ServicesRoute = ServicesRouteImport.update({
+  id: '/services',
+  path: '/services',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoommatesRoute = RoommatesRouteImport.update({
+  id: '/roommates',
+  path: '/roommates',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -101,6 +139,21 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NeighborhoodsIndexRoute = NeighborhoodsIndexRouteImport.update({
+  id: '/neighborhoods/',
+  path: '/neighborhoods/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NeighborhoodsSlugRoute = NeighborhoodsSlugRouteImport.update({
+  id: '/neighborhoods/$slug',
+  path: '/neighborhoods/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NearSlugRoute = NearSlugRouteImport.update({
+  id: '/near/$slug',
+  path: '/near/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ListingIdRoute = ListingIdRouteImport.update({
@@ -144,6 +197,11 @@ const ApiPublicGeocodeRoute = ApiPublicGeocodeRouteImport.update({
   path: '/api/public/geocode',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedJoinTokenRoute = AuthenticatedJoinTokenRouteImport.update({
+  id: '/join/$token',
+  path: '/join/$token',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDashboardVerifyRoute =
   AuthenticatedDashboardVerifyRouteImport.update({
     id: '/verify',
@@ -156,10 +214,34 @@ const AuthenticatedDashboardToursRoute =
     path: '/tours',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardTenantVerificationRoute =
+  AuthenticatedDashboardTenantVerificationRouteImport.update({
+    id: '/tenant-verification',
+    path: '/tenant-verification',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardSavedRoute =
   AuthenticatedDashboardSavedRouteImport.update({
     id: '/saved',
     path: '/saved',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardRoommatesRoute =
+  AuthenticatedDashboardRoommatesRouteImport.update({
+    id: '/roommates',
+    path: '/roommates',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardReferralsRoute =
+  AuthenticatedDashboardReferralsRouteImport.update({
+    id: '/referrals',
+    path: '/referrals',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardNotificationsRoute =
+  AuthenticatedDashboardNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardNewRoute =
@@ -172,6 +254,18 @@ const AuthenticatedDashboardInboxRoute =
   AuthenticatedDashboardInboxRouteImport.update({
     id: '/inbox',
     path: '/inbox',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardImportRoute =
+  AuthenticatedDashboardImportRouteImport.update({
+    id: '/import',
+    path: '/import',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardBoostRoute =
+  AuthenticatedDashboardBoostRouteImport.update({
+    id: '/boost',
+    path: '/boost',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardAccountRoute =
@@ -197,12 +291,23 @@ const AuthenticatedAdminSettingsRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminServicesRoute =
+  AuthenticatedAdminServicesRouteImport.update({
+    id: '/services',
+    path: '/services',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminSearchesRoute =
   AuthenticatedAdminSearchesRouteImport.update({
     id: '/searches',
     path: '/searches',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminRiskRoute = AuthenticatedAdminRiskRouteImport.update({
+  id: '/risk',
+  path: '/risk',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminReviewsRoute =
   AuthenticatedAdminReviewsRouteImport.update({
     id: '/reviews',
@@ -219,6 +324,12 @@ const AuthenticatedAdminPhotosRoute =
   AuthenticatedAdminPhotosRouteImport.update({
     id: '/photos',
     path: '/photos',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPaymentsRoute =
+  AuthenticatedAdminPaymentsRouteImport.update({
+    id: '/payments',
+    path: '/payments',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminListingsRoute =
@@ -238,16 +349,92 @@ const AuthenticatedAdminAnalyticsRoute =
     path: '/analytics',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedDashboardRentIndexRoute =
+  AuthenticatedDashboardRentIndexRouteImport.update({
+    id: '/rent/',
+    path: '/rent/',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardGroupsIndexRoute =
+  AuthenticatedDashboardGroupsIndexRouteImport.update({
+    id: '/groups/',
+    path: '/groups/',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAgreementsIndexRoute =
+  AuthenticatedDashboardAgreementsIndexRouteImport.update({
+    id: '/agreements/',
+    path: '/agreements/',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const ApiPublicListingsIdRoute = ApiPublicListingsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => ApiPublicListingsRoute,
+} as any)
+const ApiPublicHooksWhatsappRoute = ApiPublicHooksWhatsappRouteImport.update({
+  id: '/api/public/hooks/whatsapp',
+  path: '/api/public/hooks/whatsapp',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHooksSavedSearchAlertsRoute =
   ApiPublicHooksSavedSearchAlertsRouteImport.update({
     id: '/api/public/hooks/saved-search-alerts',
     path: '/api/public/hooks/saved-search-alerts',
     getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksRentRemindersRoute =
+  ApiPublicHooksRentRemindersRouteImport.update({
+    id: '/api/public/hooks/rent-reminders',
+    path: '/api/public/hooks/rent-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksRazorpayRoute = ApiPublicHooksRazorpayRouteImport.update({
+  id: '/api/public/hooks/razorpay',
+  path: '/api/public/hooks/razorpay',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicHooksBoostsExpireRoute =
+  ApiPublicHooksBoostsExpireRouteImport.update({
+    id: '/api/public/hooks/boosts-expire',
+    path: '/api/public/hooks/boosts-expire',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AuthenticatedReceiptRentTenancyIdRoute =
+  AuthenticatedReceiptRentTenancyIdRouteImport.update({
+    id: '/receipt/rent/$tenancyId',
+    path: '/receipt/rent/$tenancyId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedReceiptBoostPaymentIdRoute =
+  AuthenticatedReceiptBoostPaymentIdRouteImport.update({
+    id: '/receipt/boost/$paymentId',
+    path: '/receipt/boost/$paymentId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardRentTenancyIdRoute =
+  AuthenticatedDashboardRentTenancyIdRouteImport.update({
+    id: '/rent/$tenancyId',
+    path: '/rent/$tenancyId',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardGroupsIdRoute =
+  AuthenticatedDashboardGroupsIdRouteImport.update({
+    id: '/groups/$id',
+    path: '/groups/$id',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAgreementsNewRoute =
+  AuthenticatedDashboardAgreementsNewRouteImport.update({
+    id: '/agreements/new',
+    path: '/agreements/new',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAgreementsAgreementIdRoute =
+  AuthenticatedDashboardAgreementsAgreementIdRouteImport.update({
+    id: '/agreements/$agreementId',
+    path: '/agreements/$agreementId',
+    getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardIdEditRoute =
   AuthenticatedDashboardIdEditRouteImport.update({
@@ -270,28 +457,43 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/roommates': typeof RoommatesRoute
   '/search': typeof SearchRoute
+  '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/listing/$id': typeof ListingIdRoute
+  '/near/$slug': typeof NearSlugRoute
+  '/neighborhoods/$slug': typeof NeighborhoodsSlugRoute
+  '/neighborhoods/': typeof NeighborhoodsIndexRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/listings': typeof AuthenticatedAdminListingsRoute
+  '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
   '/admin/photos': typeof AuthenticatedAdminPhotosRoute
   '/admin/reports': typeof AuthenticatedAdminReportsRoute
   '/admin/reviews': typeof AuthenticatedAdminReviewsRoute
+  '/admin/risk': typeof AuthenticatedAdminRiskRoute
   '/admin/searches': typeof AuthenticatedAdminSearchesRoute
+  '/admin/services': typeof AuthenticatedAdminServicesRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRouteWithChildren
   '/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
   '/dashboard/account': typeof AuthenticatedDashboardAccountRoute
+  '/dashboard/boost': typeof AuthenticatedDashboardBoostRoute
+  '/dashboard/import': typeof AuthenticatedDashboardImportRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
   '/dashboard/new': typeof AuthenticatedDashboardNewRoute
+  '/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
+  '/dashboard/referrals': typeof AuthenticatedDashboardReferralsRoute
+  '/dashboard/roommates': typeof AuthenticatedDashboardRoommatesRoute
   '/dashboard/saved': typeof AuthenticatedDashboardSavedRoute
+  '/dashboard/tenant-verification': typeof AuthenticatedDashboardTenantVerificationRoute
   '/dashboard/tours': typeof AuthenticatedDashboardToursRoute
   '/dashboard/verify': typeof AuthenticatedDashboardVerifyRoute
+  '/join/$token': typeof AuthenticatedJoinTokenRoute
   '/api/public/geocode': typeof ApiPublicGeocodeRoute
   '/api/public/listings': typeof ApiPublicListingsRouteWithChildren
   '/api/public/thumb': typeof ApiPublicThumbRoute
@@ -299,8 +501,21 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/admin/users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
   '/dashboard/$id/edit': typeof AuthenticatedDashboardIdEditRoute
+  '/dashboard/agreements/$agreementId': typeof AuthenticatedDashboardAgreementsAgreementIdRoute
+  '/dashboard/agreements/new': typeof AuthenticatedDashboardAgreementsNewRoute
+  '/dashboard/groups/$id': typeof AuthenticatedDashboardGroupsIdRoute
+  '/dashboard/rent/$tenancyId': typeof AuthenticatedDashboardRentTenancyIdRoute
+  '/receipt/boost/$paymentId': typeof AuthenticatedReceiptBoostPaymentIdRoute
+  '/receipt/rent/$tenancyId': typeof AuthenticatedReceiptRentTenancyIdRoute
+  '/api/public/hooks/boosts-expire': typeof ApiPublicHooksBoostsExpireRoute
+  '/api/public/hooks/razorpay': typeof ApiPublicHooksRazorpayRoute
+  '/api/public/hooks/rent-reminders': typeof ApiPublicHooksRentRemindersRoute
   '/api/public/hooks/saved-search-alerts': typeof ApiPublicHooksSavedSearchAlertsRoute
+  '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
   '/api/public/listings/$id': typeof ApiPublicListingsIdRoute
+  '/dashboard/agreements/': typeof AuthenticatedDashboardAgreementsIndexRoute
+  '/dashboard/groups/': typeof AuthenticatedDashboardGroupsIndexRoute
+  '/dashboard/rent/': typeof AuthenticatedDashboardRentIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -310,26 +525,41 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/roommates': typeof RoommatesRoute
   '/search': typeof SearchRoute
+  '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/listing/$id': typeof ListingIdRoute
+  '/near/$slug': typeof NearSlugRoute
+  '/neighborhoods/$slug': typeof NeighborhoodsSlugRoute
+  '/neighborhoods': typeof NeighborhoodsIndexRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/listings': typeof AuthenticatedAdminListingsRoute
+  '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
   '/admin/photos': typeof AuthenticatedAdminPhotosRoute
   '/admin/reports': typeof AuthenticatedAdminReportsRoute
   '/admin/reviews': typeof AuthenticatedAdminReviewsRoute
+  '/admin/risk': typeof AuthenticatedAdminRiskRoute
   '/admin/searches': typeof AuthenticatedAdminSearchesRoute
+  '/admin/services': typeof AuthenticatedAdminServicesRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRouteWithChildren
   '/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
   '/dashboard/account': typeof AuthenticatedDashboardAccountRoute
+  '/dashboard/boost': typeof AuthenticatedDashboardBoostRoute
+  '/dashboard/import': typeof AuthenticatedDashboardImportRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
   '/dashboard/new': typeof AuthenticatedDashboardNewRoute
+  '/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
+  '/dashboard/referrals': typeof AuthenticatedDashboardReferralsRoute
+  '/dashboard/roommates': typeof AuthenticatedDashboardRoommatesRoute
   '/dashboard/saved': typeof AuthenticatedDashboardSavedRoute
+  '/dashboard/tenant-verification': typeof AuthenticatedDashboardTenantVerificationRoute
   '/dashboard/tours': typeof AuthenticatedDashboardToursRoute
   '/dashboard/verify': typeof AuthenticatedDashboardVerifyRoute
+  '/join/$token': typeof AuthenticatedJoinTokenRoute
   '/api/public/geocode': typeof ApiPublicGeocodeRoute
   '/api/public/listings': typeof ApiPublicListingsRouteWithChildren
   '/api/public/thumb': typeof ApiPublicThumbRoute
@@ -337,8 +567,21 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/admin/users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
   '/dashboard/$id/edit': typeof AuthenticatedDashboardIdEditRoute
+  '/dashboard/agreements/$agreementId': typeof AuthenticatedDashboardAgreementsAgreementIdRoute
+  '/dashboard/agreements/new': typeof AuthenticatedDashboardAgreementsNewRoute
+  '/dashboard/groups/$id': typeof AuthenticatedDashboardGroupsIdRoute
+  '/dashboard/rent/$tenancyId': typeof AuthenticatedDashboardRentTenancyIdRoute
+  '/receipt/boost/$paymentId': typeof AuthenticatedReceiptBoostPaymentIdRoute
+  '/receipt/rent/$tenancyId': typeof AuthenticatedReceiptRentTenancyIdRoute
+  '/api/public/hooks/boosts-expire': typeof ApiPublicHooksBoostsExpireRoute
+  '/api/public/hooks/razorpay': typeof ApiPublicHooksRazorpayRoute
+  '/api/public/hooks/rent-reminders': typeof ApiPublicHooksRentRemindersRoute
   '/api/public/hooks/saved-search-alerts': typeof ApiPublicHooksSavedSearchAlertsRoute
+  '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
   '/api/public/listings/$id': typeof ApiPublicListingsIdRoute
+  '/dashboard/agreements': typeof AuthenticatedDashboardAgreementsIndexRoute
+  '/dashboard/groups': typeof AuthenticatedDashboardGroupsIndexRoute
+  '/dashboard/rent': typeof AuthenticatedDashboardRentIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -350,28 +593,43 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/roommates': typeof RoommatesRoute
   '/search': typeof SearchRoute
+  '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/listing/$id': typeof ListingIdRoute
+  '/near/$slug': typeof NearSlugRoute
+  '/neighborhoods/$slug': typeof NeighborhoodsSlugRoute
+  '/neighborhoods/': typeof NeighborhoodsIndexRoute
   '/_authenticated/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/_authenticated/admin/listings': typeof AuthenticatedAdminListingsRoute
+  '/_authenticated/admin/payments': typeof AuthenticatedAdminPaymentsRoute
   '/_authenticated/admin/photos': typeof AuthenticatedAdminPhotosRoute
   '/_authenticated/admin/reports': typeof AuthenticatedAdminReportsRoute
   '/_authenticated/admin/reviews': typeof AuthenticatedAdminReviewsRoute
+  '/_authenticated/admin/risk': typeof AuthenticatedAdminRiskRoute
   '/_authenticated/admin/searches': typeof AuthenticatedAdminSearchesRoute
+  '/_authenticated/admin/services': typeof AuthenticatedAdminServicesRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRouteWithChildren
   '/_authenticated/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
   '/_authenticated/dashboard/account': typeof AuthenticatedDashboardAccountRoute
+  '/_authenticated/dashboard/boost': typeof AuthenticatedDashboardBoostRoute
+  '/_authenticated/dashboard/import': typeof AuthenticatedDashboardImportRoute
   '/_authenticated/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
   '/_authenticated/dashboard/new': typeof AuthenticatedDashboardNewRoute
+  '/_authenticated/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
+  '/_authenticated/dashboard/referrals': typeof AuthenticatedDashboardReferralsRoute
+  '/_authenticated/dashboard/roommates': typeof AuthenticatedDashboardRoommatesRoute
   '/_authenticated/dashboard/saved': typeof AuthenticatedDashboardSavedRoute
+  '/_authenticated/dashboard/tenant-verification': typeof AuthenticatedDashboardTenantVerificationRoute
   '/_authenticated/dashboard/tours': typeof AuthenticatedDashboardToursRoute
   '/_authenticated/dashboard/verify': typeof AuthenticatedDashboardVerifyRoute
+  '/_authenticated/join/$token': typeof AuthenticatedJoinTokenRoute
   '/api/public/geocode': typeof ApiPublicGeocodeRoute
   '/api/public/listings': typeof ApiPublicListingsRouteWithChildren
   '/api/public/thumb': typeof ApiPublicThumbRoute
@@ -379,8 +637,21 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/_authenticated/admin/users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
   '/_authenticated/dashboard/$id/edit': typeof AuthenticatedDashboardIdEditRoute
+  '/_authenticated/dashboard/agreements/$agreementId': typeof AuthenticatedDashboardAgreementsAgreementIdRoute
+  '/_authenticated/dashboard/agreements/new': typeof AuthenticatedDashboardAgreementsNewRoute
+  '/_authenticated/dashboard/groups/$id': typeof AuthenticatedDashboardGroupsIdRoute
+  '/_authenticated/dashboard/rent/$tenancyId': typeof AuthenticatedDashboardRentTenancyIdRoute
+  '/_authenticated/receipt/boost/$paymentId': typeof AuthenticatedReceiptBoostPaymentIdRoute
+  '/_authenticated/receipt/rent/$tenancyId': typeof AuthenticatedReceiptRentTenancyIdRoute
+  '/api/public/hooks/boosts-expire': typeof ApiPublicHooksBoostsExpireRoute
+  '/api/public/hooks/razorpay': typeof ApiPublicHooksRazorpayRoute
+  '/api/public/hooks/rent-reminders': typeof ApiPublicHooksRentRemindersRoute
   '/api/public/hooks/saved-search-alerts': typeof ApiPublicHooksSavedSearchAlertsRoute
+  '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
   '/api/public/listings/$id': typeof ApiPublicListingsIdRoute
+  '/_authenticated/dashboard/agreements/': typeof AuthenticatedDashboardAgreementsIndexRoute
+  '/_authenticated/dashboard/groups/': typeof AuthenticatedDashboardGroupsIndexRoute
+  '/_authenticated/dashboard/rent/': typeof AuthenticatedDashboardRentIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -392,28 +663,43 @@ export interface FileRouteTypes {
     | '/contact'
     | '/privacy'
     | '/reset-password'
+    | '/roommates'
     | '/search'
+    | '/services'
     | '/sitemap.xml'
     | '/terms'
     | '/admin'
     | '/dashboard'
     | '/listing/$id'
+    | '/near/$slug'
+    | '/neighborhoods/$slug'
+    | '/neighborhoods/'
     | '/admin/analytics'
     | '/admin/audit'
     | '/admin/listings'
+    | '/admin/payments'
     | '/admin/photos'
     | '/admin/reports'
     | '/admin/reviews'
+    | '/admin/risk'
     | '/admin/searches'
+    | '/admin/services'
     | '/admin/settings'
     | '/admin/users'
     | '/admin/verifications'
     | '/dashboard/account'
+    | '/dashboard/boost'
+    | '/dashboard/import'
     | '/dashboard/inbox'
     | '/dashboard/new'
+    | '/dashboard/notifications'
+    | '/dashboard/referrals'
+    | '/dashboard/roommates'
     | '/dashboard/saved'
+    | '/dashboard/tenant-verification'
     | '/dashboard/tours'
     | '/dashboard/verify'
+    | '/join/$token'
     | '/api/public/geocode'
     | '/api/public/listings'
     | '/api/public/thumb'
@@ -421,8 +707,21 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/admin/users/$userId'
     | '/dashboard/$id/edit'
+    | '/dashboard/agreements/$agreementId'
+    | '/dashboard/agreements/new'
+    | '/dashboard/groups/$id'
+    | '/dashboard/rent/$tenancyId'
+    | '/receipt/boost/$paymentId'
+    | '/receipt/rent/$tenancyId'
+    | '/api/public/hooks/boosts-expire'
+    | '/api/public/hooks/razorpay'
+    | '/api/public/hooks/rent-reminders'
     | '/api/public/hooks/saved-search-alerts'
+    | '/api/public/hooks/whatsapp'
     | '/api/public/listings/$id'
+    | '/dashboard/agreements/'
+    | '/dashboard/groups/'
+    | '/dashboard/rent/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -432,26 +731,41 @@ export interface FileRouteTypes {
     | '/contact'
     | '/privacy'
     | '/reset-password'
+    | '/roommates'
     | '/search'
+    | '/services'
     | '/sitemap.xml'
     | '/terms'
     | '/listing/$id'
+    | '/near/$slug'
+    | '/neighborhoods/$slug'
+    | '/neighborhoods'
     | '/admin/analytics'
     | '/admin/audit'
     | '/admin/listings'
+    | '/admin/payments'
     | '/admin/photos'
     | '/admin/reports'
     | '/admin/reviews'
+    | '/admin/risk'
     | '/admin/searches'
+    | '/admin/services'
     | '/admin/settings'
     | '/admin/users'
     | '/admin/verifications'
     | '/dashboard/account'
+    | '/dashboard/boost'
+    | '/dashboard/import'
     | '/dashboard/inbox'
     | '/dashboard/new'
+    | '/dashboard/notifications'
+    | '/dashboard/referrals'
+    | '/dashboard/roommates'
     | '/dashboard/saved'
+    | '/dashboard/tenant-verification'
     | '/dashboard/tours'
     | '/dashboard/verify'
+    | '/join/$token'
     | '/api/public/geocode'
     | '/api/public/listings'
     | '/api/public/thumb'
@@ -459,8 +773,21 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/admin/users/$userId'
     | '/dashboard/$id/edit'
+    | '/dashboard/agreements/$agreementId'
+    | '/dashboard/agreements/new'
+    | '/dashboard/groups/$id'
+    | '/dashboard/rent/$tenancyId'
+    | '/receipt/boost/$paymentId'
+    | '/receipt/rent/$tenancyId'
+    | '/api/public/hooks/boosts-expire'
+    | '/api/public/hooks/razorpay'
+    | '/api/public/hooks/rent-reminders'
     | '/api/public/hooks/saved-search-alerts'
+    | '/api/public/hooks/whatsapp'
     | '/api/public/listings/$id'
+    | '/dashboard/agreements'
+    | '/dashboard/groups'
+    | '/dashboard/rent'
   id:
     | '__root__'
     | '/'
@@ -471,28 +798,43 @@ export interface FileRouteTypes {
     | '/contact'
     | '/privacy'
     | '/reset-password'
+    | '/roommates'
     | '/search'
+    | '/services'
     | '/sitemap.xml'
     | '/terms'
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
     | '/listing/$id'
+    | '/near/$slug'
+    | '/neighborhoods/$slug'
+    | '/neighborhoods/'
     | '/_authenticated/admin/analytics'
     | '/_authenticated/admin/audit'
     | '/_authenticated/admin/listings'
+    | '/_authenticated/admin/payments'
     | '/_authenticated/admin/photos'
     | '/_authenticated/admin/reports'
     | '/_authenticated/admin/reviews'
+    | '/_authenticated/admin/risk'
     | '/_authenticated/admin/searches'
+    | '/_authenticated/admin/services'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/users'
     | '/_authenticated/admin/verifications'
     | '/_authenticated/dashboard/account'
+    | '/_authenticated/dashboard/boost'
+    | '/_authenticated/dashboard/import'
     | '/_authenticated/dashboard/inbox'
     | '/_authenticated/dashboard/new'
+    | '/_authenticated/dashboard/notifications'
+    | '/_authenticated/dashboard/referrals'
+    | '/_authenticated/dashboard/roommates'
     | '/_authenticated/dashboard/saved'
+    | '/_authenticated/dashboard/tenant-verification'
     | '/_authenticated/dashboard/tours'
     | '/_authenticated/dashboard/verify'
+    | '/_authenticated/join/$token'
     | '/api/public/geocode'
     | '/api/public/listings'
     | '/api/public/thumb'
@@ -500,8 +842,21 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/'
     | '/_authenticated/admin/users/$userId'
     | '/_authenticated/dashboard/$id/edit'
+    | '/_authenticated/dashboard/agreements/$agreementId'
+    | '/_authenticated/dashboard/agreements/new'
+    | '/_authenticated/dashboard/groups/$id'
+    | '/_authenticated/dashboard/rent/$tenancyId'
+    | '/_authenticated/receipt/boost/$paymentId'
+    | '/_authenticated/receipt/rent/$tenancyId'
+    | '/api/public/hooks/boosts-expire'
+    | '/api/public/hooks/razorpay'
+    | '/api/public/hooks/rent-reminders'
     | '/api/public/hooks/saved-search-alerts'
+    | '/api/public/hooks/whatsapp'
     | '/api/public/listings/$id'
+    | '/_authenticated/dashboard/agreements/'
+    | '/_authenticated/dashboard/groups/'
+    | '/_authenticated/dashboard/rent/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -513,14 +868,23 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  RoommatesRoute: typeof RoommatesRoute
   SearchRoute: typeof SearchRoute
+  ServicesRoute: typeof ServicesRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   ListingIdRoute: typeof ListingIdRoute
+  NearSlugRoute: typeof NearSlugRoute
+  NeighborhoodsSlugRoute: typeof NeighborhoodsSlugRoute
+  NeighborhoodsIndexRoute: typeof NeighborhoodsIndexRoute
   ApiPublicGeocodeRoute: typeof ApiPublicGeocodeRoute
   ApiPublicListingsRoute: typeof ApiPublicListingsRouteWithChildren
   ApiPublicThumbRoute: typeof ApiPublicThumbRoute
+  ApiPublicHooksBoostsExpireRoute: typeof ApiPublicHooksBoostsExpireRoute
+  ApiPublicHooksRazorpayRoute: typeof ApiPublicHooksRazorpayRoute
+  ApiPublicHooksRentRemindersRoute: typeof ApiPublicHooksRentRemindersRoute
   ApiPublicHooksSavedSearchAlertsRoute: typeof ApiPublicHooksSavedSearchAlertsRoute
+  ApiPublicHooksWhatsappRoute: typeof ApiPublicHooksWhatsappRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -539,11 +903,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/services': {
+      id: '/services'
+      path: '/services'
+      fullPath: '/services'
+      preLoaderRoute: typeof ServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/search': {
       id: '/search'
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/roommates': {
+      id: '/roommates'
+      path: '/roommates'
+      fullPath: '/roommates'
+      preLoaderRoute: typeof RoommatesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -602,6 +980,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/neighborhoods/': {
+      id: '/neighborhoods/'
+      path: '/neighborhoods'
+      fullPath: '/neighborhoods/'
+      preLoaderRoute: typeof NeighborhoodsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/neighborhoods/$slug': {
+      id: '/neighborhoods/$slug'
+      path: '/neighborhoods/$slug'
+      fullPath: '/neighborhoods/$slug'
+      preLoaderRoute: typeof NeighborhoodsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/near/$slug': {
+      id: '/near/$slug'
+      path: '/near/$slug'
+      fullPath: '/near/$slug'
+      preLoaderRoute: typeof NearSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/listing/$id': {
       id: '/listing/$id'
       path: '/listing/$id'
@@ -658,6 +1057,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicGeocodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/join/$token': {
+      id: '/_authenticated/join/$token'
+      path: '/join/$token'
+      fullPath: '/join/$token'
+      preLoaderRoute: typeof AuthenticatedJoinTokenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard/verify': {
       id: '/_authenticated/dashboard/verify'
       path: '/verify'
@@ -672,11 +1078,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardToursRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/tenant-verification': {
+      id: '/_authenticated/dashboard/tenant-verification'
+      path: '/tenant-verification'
+      fullPath: '/dashboard/tenant-verification'
+      preLoaderRoute: typeof AuthenticatedDashboardTenantVerificationRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/saved': {
       id: '/_authenticated/dashboard/saved'
       path: '/saved'
       fullPath: '/dashboard/saved'
       preLoaderRoute: typeof AuthenticatedDashboardSavedRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/roommates': {
+      id: '/_authenticated/dashboard/roommates'
+      path: '/roommates'
+      fullPath: '/dashboard/roommates'
+      preLoaderRoute: typeof AuthenticatedDashboardRoommatesRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/referrals': {
+      id: '/_authenticated/dashboard/referrals'
+      path: '/referrals'
+      fullPath: '/dashboard/referrals'
+      preLoaderRoute: typeof AuthenticatedDashboardReferralsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/notifications': {
+      id: '/_authenticated/dashboard/notifications'
+      path: '/notifications'
+      fullPath: '/dashboard/notifications'
+      preLoaderRoute: typeof AuthenticatedDashboardNotificationsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/new': {
@@ -691,6 +1125,20 @@ declare module '@tanstack/react-router' {
       path: '/inbox'
       fullPath: '/dashboard/inbox'
       preLoaderRoute: typeof AuthenticatedDashboardInboxRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/import': {
+      id: '/_authenticated/dashboard/import'
+      path: '/import'
+      fullPath: '/dashboard/import'
+      preLoaderRoute: typeof AuthenticatedDashboardImportRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/boost': {
+      id: '/_authenticated/dashboard/boost'
+      path: '/boost'
+      fullPath: '/dashboard/boost'
+      preLoaderRoute: typeof AuthenticatedDashboardBoostRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/account': {
@@ -721,11 +1169,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/services': {
+      id: '/_authenticated/admin/services'
+      path: '/services'
+      fullPath: '/admin/services'
+      preLoaderRoute: typeof AuthenticatedAdminServicesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/searches': {
       id: '/_authenticated/admin/searches'
       path: '/searches'
       fullPath: '/admin/searches'
       preLoaderRoute: typeof AuthenticatedAdminSearchesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/risk': {
+      id: '/_authenticated/admin/risk'
+      path: '/risk'
+      fullPath: '/admin/risk'
+      preLoaderRoute: typeof AuthenticatedAdminRiskRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/reviews': {
@@ -749,6 +1211,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminPhotosRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/payments': {
+      id: '/_authenticated/admin/payments'
+      path: '/payments'
+      fullPath: '/admin/payments'
+      preLoaderRoute: typeof AuthenticatedAdminPaymentsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/listings': {
       id: '/_authenticated/admin/listings'
       path: '/listings'
@@ -770,6 +1239,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminAnalyticsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/dashboard/rent/': {
+      id: '/_authenticated/dashboard/rent/'
+      path: '/rent'
+      fullPath: '/dashboard/rent/'
+      preLoaderRoute: typeof AuthenticatedDashboardRentIndexRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/groups/': {
+      id: '/_authenticated/dashboard/groups/'
+      path: '/groups'
+      fullPath: '/dashboard/groups/'
+      preLoaderRoute: typeof AuthenticatedDashboardGroupsIndexRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/agreements/': {
+      id: '/_authenticated/dashboard/agreements/'
+      path: '/agreements'
+      fullPath: '/dashboard/agreements/'
+      preLoaderRoute: typeof AuthenticatedDashboardAgreementsIndexRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/api/public/listings/$id': {
       id: '/api/public/listings/$id'
       path: '/$id'
@@ -777,12 +1267,82 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicListingsIdRouteImport
       parentRoute: typeof ApiPublicListingsRoute
     }
+    '/api/public/hooks/whatsapp': {
+      id: '/api/public/hooks/whatsapp'
+      path: '/api/public/hooks/whatsapp'
+      fullPath: '/api/public/hooks/whatsapp'
+      preLoaderRoute: typeof ApiPublicHooksWhatsappRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/saved-search-alerts': {
       id: '/api/public/hooks/saved-search-alerts'
       path: '/api/public/hooks/saved-search-alerts'
       fullPath: '/api/public/hooks/saved-search-alerts'
       preLoaderRoute: typeof ApiPublicHooksSavedSearchAlertsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/rent-reminders': {
+      id: '/api/public/hooks/rent-reminders'
+      path: '/api/public/hooks/rent-reminders'
+      fullPath: '/api/public/hooks/rent-reminders'
+      preLoaderRoute: typeof ApiPublicHooksRentRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/razorpay': {
+      id: '/api/public/hooks/razorpay'
+      path: '/api/public/hooks/razorpay'
+      fullPath: '/api/public/hooks/razorpay'
+      preLoaderRoute: typeof ApiPublicHooksRazorpayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/boosts-expire': {
+      id: '/api/public/hooks/boosts-expire'
+      path: '/api/public/hooks/boosts-expire'
+      fullPath: '/api/public/hooks/boosts-expire'
+      preLoaderRoute: typeof ApiPublicHooksBoostsExpireRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/receipt/rent/$tenancyId': {
+      id: '/_authenticated/receipt/rent/$tenancyId'
+      path: '/receipt/rent/$tenancyId'
+      fullPath: '/receipt/rent/$tenancyId'
+      preLoaderRoute: typeof AuthenticatedReceiptRentTenancyIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/receipt/boost/$paymentId': {
+      id: '/_authenticated/receipt/boost/$paymentId'
+      path: '/receipt/boost/$paymentId'
+      fullPath: '/receipt/boost/$paymentId'
+      preLoaderRoute: typeof AuthenticatedReceiptBoostPaymentIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboard/rent/$tenancyId': {
+      id: '/_authenticated/dashboard/rent/$tenancyId'
+      path: '/rent/$tenancyId'
+      fullPath: '/dashboard/rent/$tenancyId'
+      preLoaderRoute: typeof AuthenticatedDashboardRentTenancyIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/groups/$id': {
+      id: '/_authenticated/dashboard/groups/$id'
+      path: '/groups/$id'
+      fullPath: '/dashboard/groups/$id'
+      preLoaderRoute: typeof AuthenticatedDashboardGroupsIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/agreements/new': {
+      id: '/_authenticated/dashboard/agreements/new'
+      path: '/agreements/new'
+      fullPath: '/dashboard/agreements/new'
+      preLoaderRoute: typeof AuthenticatedDashboardAgreementsNewRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/agreements/$agreementId': {
+      id: '/_authenticated/dashboard/agreements/$agreementId'
+      path: '/agreements/$agreementId'
+      fullPath: '/dashboard/agreements/$agreementId'
+      preLoaderRoute: typeof AuthenticatedDashboardAgreementsAgreementIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/$id/edit': {
       id: '/_authenticated/dashboard/$id/edit'
@@ -819,10 +1379,13 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAnalyticsRoute: typeof AuthenticatedAdminAnalyticsRoute
   AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
   AuthenticatedAdminListingsRoute: typeof AuthenticatedAdminListingsRoute
+  AuthenticatedAdminPaymentsRoute: typeof AuthenticatedAdminPaymentsRoute
   AuthenticatedAdminPhotosRoute: typeof AuthenticatedAdminPhotosRoute
   AuthenticatedAdminReportsRoute: typeof AuthenticatedAdminReportsRoute
   AuthenticatedAdminReviewsRoute: typeof AuthenticatedAdminReviewsRoute
+  AuthenticatedAdminRiskRoute: typeof AuthenticatedAdminRiskRoute
   AuthenticatedAdminSearchesRoute: typeof AuthenticatedAdminSearchesRoute
+  AuthenticatedAdminServicesRoute: typeof AuthenticatedAdminServicesRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRouteWithChildren
   AuthenticatedAdminVerificationsRoute: typeof AuthenticatedAdminVerificationsRoute
@@ -833,10 +1396,13 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAnalyticsRoute: AuthenticatedAdminAnalyticsRoute,
   AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,
   AuthenticatedAdminListingsRoute: AuthenticatedAdminListingsRoute,
+  AuthenticatedAdminPaymentsRoute: AuthenticatedAdminPaymentsRoute,
   AuthenticatedAdminPhotosRoute: AuthenticatedAdminPhotosRoute,
   AuthenticatedAdminReportsRoute: AuthenticatedAdminReportsRoute,
   AuthenticatedAdminReviewsRoute: AuthenticatedAdminReviewsRoute,
+  AuthenticatedAdminRiskRoute: AuthenticatedAdminRiskRoute,
   AuthenticatedAdminSearchesRoute: AuthenticatedAdminSearchesRoute,
+  AuthenticatedAdminServicesRoute: AuthenticatedAdminServicesRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRouteWithChildren,
   AuthenticatedAdminVerificationsRoute: AuthenticatedAdminVerificationsRoute,
@@ -848,25 +1414,58 @@ const AuthenticatedAdminRouteWithChildren =
 
 interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardAccountRoute: typeof AuthenticatedDashboardAccountRoute
+  AuthenticatedDashboardBoostRoute: typeof AuthenticatedDashboardBoostRoute
+  AuthenticatedDashboardImportRoute: typeof AuthenticatedDashboardImportRoute
   AuthenticatedDashboardInboxRoute: typeof AuthenticatedDashboardInboxRoute
   AuthenticatedDashboardNewRoute: typeof AuthenticatedDashboardNewRoute
+  AuthenticatedDashboardNotificationsRoute: typeof AuthenticatedDashboardNotificationsRoute
+  AuthenticatedDashboardReferralsRoute: typeof AuthenticatedDashboardReferralsRoute
+  AuthenticatedDashboardRoommatesRoute: typeof AuthenticatedDashboardRoommatesRoute
   AuthenticatedDashboardSavedRoute: typeof AuthenticatedDashboardSavedRoute
+  AuthenticatedDashboardTenantVerificationRoute: typeof AuthenticatedDashboardTenantVerificationRoute
   AuthenticatedDashboardToursRoute: typeof AuthenticatedDashboardToursRoute
   AuthenticatedDashboardVerifyRoute: typeof AuthenticatedDashboardVerifyRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
   AuthenticatedDashboardIdEditRoute: typeof AuthenticatedDashboardIdEditRoute
+  AuthenticatedDashboardAgreementsAgreementIdRoute: typeof AuthenticatedDashboardAgreementsAgreementIdRoute
+  AuthenticatedDashboardAgreementsNewRoute: typeof AuthenticatedDashboardAgreementsNewRoute
+  AuthenticatedDashboardGroupsIdRoute: typeof AuthenticatedDashboardGroupsIdRoute
+  AuthenticatedDashboardRentTenancyIdRoute: typeof AuthenticatedDashboardRentTenancyIdRoute
+  AuthenticatedDashboardAgreementsIndexRoute: typeof AuthenticatedDashboardAgreementsIndexRoute
+  AuthenticatedDashboardGroupsIndexRoute: typeof AuthenticatedDashboardGroupsIndexRoute
+  AuthenticatedDashboardRentIndexRoute: typeof AuthenticatedDashboardRentIndexRoute
 }
 
 const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
   {
     AuthenticatedDashboardAccountRoute: AuthenticatedDashboardAccountRoute,
+    AuthenticatedDashboardBoostRoute: AuthenticatedDashboardBoostRoute,
+    AuthenticatedDashboardImportRoute: AuthenticatedDashboardImportRoute,
     AuthenticatedDashboardInboxRoute: AuthenticatedDashboardInboxRoute,
     AuthenticatedDashboardNewRoute: AuthenticatedDashboardNewRoute,
+    AuthenticatedDashboardNotificationsRoute:
+      AuthenticatedDashboardNotificationsRoute,
+    AuthenticatedDashboardReferralsRoute: AuthenticatedDashboardReferralsRoute,
+    AuthenticatedDashboardRoommatesRoute: AuthenticatedDashboardRoommatesRoute,
     AuthenticatedDashboardSavedRoute: AuthenticatedDashboardSavedRoute,
+    AuthenticatedDashboardTenantVerificationRoute:
+      AuthenticatedDashboardTenantVerificationRoute,
     AuthenticatedDashboardToursRoute: AuthenticatedDashboardToursRoute,
     AuthenticatedDashboardVerifyRoute: AuthenticatedDashboardVerifyRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
     AuthenticatedDashboardIdEditRoute: AuthenticatedDashboardIdEditRoute,
+    AuthenticatedDashboardAgreementsAgreementIdRoute:
+      AuthenticatedDashboardAgreementsAgreementIdRoute,
+    AuthenticatedDashboardAgreementsNewRoute:
+      AuthenticatedDashboardAgreementsNewRoute,
+    AuthenticatedDashboardGroupsIdRoute: AuthenticatedDashboardGroupsIdRoute,
+    AuthenticatedDashboardRentTenancyIdRoute:
+      AuthenticatedDashboardRentTenancyIdRoute,
+    AuthenticatedDashboardAgreementsIndexRoute:
+      AuthenticatedDashboardAgreementsIndexRoute,
+    AuthenticatedDashboardGroupsIndexRoute:
+      AuthenticatedDashboardGroupsIndexRoute,
+    AuthenticatedDashboardRentIndexRoute: AuthenticatedDashboardRentIndexRoute,
   }
 
 const AuthenticatedDashboardRouteWithChildren =
@@ -877,11 +1476,19 @@ const AuthenticatedDashboardRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRouteWithChildren
+  AuthenticatedJoinTokenRoute: typeof AuthenticatedJoinTokenRoute
+  AuthenticatedReceiptBoostPaymentIdRoute: typeof AuthenticatedReceiptBoostPaymentIdRoute
+  AuthenticatedReceiptRentTenancyIdRoute: typeof AuthenticatedReceiptRentTenancyIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRouteWithChildren,
+  AuthenticatedJoinTokenRoute: AuthenticatedJoinTokenRoute,
+  AuthenticatedReceiptBoostPaymentIdRoute:
+    AuthenticatedReceiptBoostPaymentIdRoute,
+  AuthenticatedReceiptRentTenancyIdRoute:
+    AuthenticatedReceiptRentTenancyIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -907,14 +1514,23 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  RoommatesRoute: RoommatesRoute,
   SearchRoute: SearchRoute,
+  ServicesRoute: ServicesRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   ListingIdRoute: ListingIdRoute,
+  NearSlugRoute: NearSlugRoute,
+  NeighborhoodsSlugRoute: NeighborhoodsSlugRoute,
+  NeighborhoodsIndexRoute: NeighborhoodsIndexRoute,
   ApiPublicGeocodeRoute: ApiPublicGeocodeRoute,
   ApiPublicListingsRoute: ApiPublicListingsRouteWithChildren,
   ApiPublicThumbRoute: ApiPublicThumbRoute,
+  ApiPublicHooksBoostsExpireRoute: ApiPublicHooksBoostsExpireRoute,
+  ApiPublicHooksRazorpayRoute: ApiPublicHooksRazorpayRoute,
+  ApiPublicHooksRentRemindersRoute: ApiPublicHooksRentRemindersRoute,
   ApiPublicHooksSavedSearchAlertsRoute: ApiPublicHooksSavedSearchAlertsRoute,
+  ApiPublicHooksWhatsappRoute: ApiPublicHooksWhatsappRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

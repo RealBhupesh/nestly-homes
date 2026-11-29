@@ -7,6 +7,14 @@
     {
       "path": "/api/public/hooks/saved-search-alerts",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/public/hooks/boosts-expire",
+      "schedule": "15 0 * * *"
+    },
+    {
+      "path": "/api/public/hooks/rent-reminders",
+      "schedule": "30 3 * * *"
     }
   ]
 }

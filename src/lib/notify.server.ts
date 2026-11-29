@@ -1,11 +1,22 @@
-// Server-only notification helpers: email notifications for messages and tour
-// bookings, and "booking" system messages posted into the inbox thread.
+// Server-only notification helpers: the notification hub (notifyUser → in-app
+// feed + email + web push + WhatsApp, per user preferences), email
+// notifications for messages and tour bookings, and "booking" system messages
+// posted into the inbox thread.
 //
 // Everything here uses the service-role client and is best-effort: functions
 // catch their own errors and never throw to the caller.
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { absoluteSiteUrl, escapeHtml, renderEmail, sendEmail } from "@/lib/email";
+import {
+  normalizePrefs,
+  resolveChannels,
+  safeNotificationUrl,
+  type NotificationChannel,
+  type NotificationKind,
+  type NotificationPrefs,
+} from "@/lib/notification-prefs";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -84,6 +95,191 @@ export function formatTourTime(iso: string | null | undefined): string | null {
 }
 
 /* ------------------------------------------------------------------ */
+/* Notification hub                                                   */
+/* ------------------------------------------------------------------ */
+
+// New tables aren't in the generated types yet; access them untyped.
+const untyped = supabaseAdmin as unknown as SupabaseClient;
+
+function isMissingRelation(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  const m = err.message ?? "";
+  return (
+    err.code === "42P01" ||
+    err.code === "PGRST205" ||
+    /does not exist/i.test(m) ||
+    /Could not find the table/i.test(m)
+  );
+}
+
+const warnedMissing = new Set<string>();
+function warnMissingOnce(table: string) {
+  if (warnedMissing.has(table)) return;
+  warnedMissing.add(table);
+  console.warn(`[notify] table "${table}" not found — apply the reach migration to enable it.`);
+}
+
+/** Load a user's notification preferences (defaults when no row / no table). */
+export async function getNotificationPrefs(userId: string): Promise<NotificationPrefs> {
+  try {
+    if (!isUuid(userId)) return normalizePrefs(null);
+    const { data, error } = await untyped
+      .from("notification_prefs")
+      .select("*")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) {
+      if (isMissingRelation(error)) warnMissingOnce("notification_prefs");
+      else console.error("[notify] prefs lookup failed:", error.message);
+      return normalizePrefs(null);
+    }
+    return normalizePrefs(data as Partial<NotificationPrefs> | null);
+  } catch (err) {
+    console.error("[notify] prefs lookup failed:", (err as Error).message);
+    return normalizePrefs(null);
+  }
+}
+
+async function getAuthContact(
+  userId: string,
+): Promise<{ email: string | null; phone: string | null }> {
+  try {
+    const { data } = await supabaseAdmin.auth.admin.getUserById(userId);
+    const u = data?.user;
+    return {
+      email: u?.email ?? null,
+      // Only a phone number the user has verified via OTP.
+      phone: u?.phone && u.phone_confirmed_at ? u.phone : null,
+    };
+  } catch (err) {
+    console.error("[notify] auth user lookup failed:", (err as Error).message);
+    return { email: null, phone: null };
+  }
+}
+
+export interface NotifyUserInput {
+  userId: string;
+  kind: NotificationKind;
+  title: string;
+  body?: string | null;
+  /** In-app relative path, e.g. "/dashboard/inbox". Anything else is dropped. */
+  url?: string | null;
+  /** Full email HTML (e.g. from renderEmail). Defaults to a simple render of title/body/url. */
+  emailHtml?: string;
+  emailSubject?: string;
+  emailText?: string;
+  /** Force channels off for this call (e.g. the caller already emailed). */
+  channels?: Partial<Record<NotificationChannel, boolean>>;
+}
+
+export interface NotifyUserResult {
+  inApp: boolean;
+  email: boolean;
+  push: boolean;
+  whatsapp: boolean;
+}
+
+/**
+ * Notify one user. Always writes an in-app feed row, then fans out to email,
+ * web push and WhatsApp according to the user's preferences (and whichever of
+ * those services are configured). Never throws.
+ */
+export async function notifyUser(input: NotifyUserInput): Promise<NotifyUserResult> {
+  const result: NotifyUserResult = { inApp: false, email: false, push: false, whatsapp: false };
+  try {
+    if (!isUuid(input.userId)) return result;
+    const title = input.title.trim().slice(0, 200) || "Nestly";
+    const body = input.body?.trim().slice(0, 1000) || null;
+    const url = safeNotificationUrl(input.url);
+
+    // 1. In-app feed row (always).
+    const { error: insErr } = await untyped
+      .from("notifications")
+      .insert({ user_id: input.userId, kind: input.kind, title, body, url });
+    if (insErr) {
+      if (isMissingRelation(insErr)) warnMissingOnce("notifications");
+      else console.error("[notify] in-app insert failed:", insErr.message);
+    } else {
+      result.inApp = true;
+    }
+
+    // 2. External channels per preferences.
+    const prefs = await getNotificationPrefs(input.userId);
+    const want = resolveChannels(prefs, input.kind);
+    for (const ch of Object.keys(want) as NotificationChannel[]) {
+      if (input.channels?.[ch] === false) want[ch] = false;
+    }
+    if (!want.email && !want.push && !want.whatsapp) return result;
+
+    const contact =
+      want.email || want.whatsapp
+        ? await getAuthContact(input.userId)
+        : { email: null, phone: null };
+    const absUrl = absoluteSiteUrl(url ?? "/dashboard/notifications");
+    const tasks: Promise<void>[] = [];
+
+    if (want.email && contact.email) {
+      tasks.push(
+        sendEmail({
+          to: contact.email,
+          subject: (input.emailSubject ?? title).slice(0, 150),
+          html:
+            input.emailHtml ??
+            renderEmail({
+              heading: title,
+              bodyHtml: body
+                ? `<p style="margin:0;white-space:pre-wrap">${escapeHtml(body)}</p>`
+                : "",
+              cta: { label: "Open Nestly", url: absUrl },
+              footer:
+                "You can change which notifications you get in Dashboard → Notifications on Nestly.",
+            }),
+          text: input.emailText ?? `${title}${body ? `\n\n${body}` : ""}\n\n${absUrl}`,
+        }).then((ok) => {
+          result.email = ok;
+        }),
+      );
+    }
+
+    if (want.push) {
+      tasks.push(
+        import("@/lib/push.server")
+          .then(({ sendPushToUser }) =>
+            sendPushToUser(input.userId, { title, body, url, tag: input.kind }),
+          )
+          .then((n) => {
+            result.push = n > 0;
+          }),
+      );
+    }
+
+    if (want.whatsapp && contact.phone) {
+      tasks.push(
+        import("@/lib/whatsapp-notify.server")
+          .then(({ sendWhatsAppTemplate }) =>
+            sendWhatsAppTemplate({
+              to: contact.phone!,
+              kind: input.kind,
+              title,
+              detail: body ?? title,
+              link: absUrl,
+            }),
+          )
+          .then((ok) => {
+            result.whatsapp = ok;
+          }),
+      );
+    }
+
+    await Promise.allSettled(tasks);
+    return result;
+  } catch (err) {
+    console.error("[notify] notifyUser failed:", (err as Error).message);
+    return result;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* New message email (throttled per conversation + recipient)         */
 /* ------------------------------------------------------------------ */
 
@@ -118,15 +314,27 @@ export async function notifyNewMessage(opts: {
     if (!recipientId || recipientId === opts.senderId || !isUuid(recipientId)) return;
     if (throttled(`${conv.id}:${recipientId}`)) return;
 
-    const [recipient, senderName] = await Promise.all([
+    const [recipient, senderName, prefs] = await Promise.all([
       getUserContact(recipientId),
       getDisplayName(opts.senderId),
+      getNotificationPrefs(recipientId),
     ]);
-    if (!recipient.email) return;
 
     const who = senderName || "Someone";
     const about = conv.listing_title ? ` about “${conv.listing_title}”` : "";
     const preview = opts.body.length > 400 ? `${opts.body.slice(0, 400)}…` : opts.body;
+
+    // In-app feed + push/WhatsApp via the hub (email is sent below as before).
+    await notifyUser({
+      userId: recipientId,
+      kind: "message",
+      title: `New message from ${who}`,
+      body: conv.listing_title ? `${conv.listing_title}: ${preview.slice(0, 200)}` : preview,
+      url: "/dashboard/inbox",
+      channels: { email: false },
+    });
+
+    if (!recipient.email || !resolveChannels(prefs, "message").email) return;
     const url = absoluteSiteUrl("/dashboard/inbox");
     await sendEmail({
       to: recipient.email,
@@ -273,8 +481,10 @@ export async function notifyTourEvent(opts: {
     const recipientId = opts.actorId === booking.seeker_id ? booking.owner_id : booking.seeker_id;
     if (!recipientId || recipientId === opts.actorId) return;
 
-    const recipient = await getUserContact(recipientId);
-    if (!recipient.email) return;
+    const [recipient, prefs] = await Promise.all([
+      getUserContact(recipientId),
+      getNotificationPrefs(recipientId),
+    ]);
     const actorName =
       opts.actorId === booking.seeker_id
         ? booking.seeker_name || (await getDisplayName(opts.actorId)) || "A renter"
@@ -303,6 +513,18 @@ export async function notifyTourEvent(opts: {
         : "";
     const party =
       event === "requested" ? `<p><strong>People:</strong> ${booking.party_size}</p>` : "";
+
+    // In-app feed + push/WhatsApp via the hub (email is sent below as before).
+    await notifyUser({
+      userId: recipientId,
+      kind: "tour",
+      title: subjects[event],
+      body: `${headings[event]}${when ? ` · ${when}` : ""}`,
+      url: "/dashboard/tours",
+      channels: { email: false },
+    });
+
+    if (!recipient.email || !resolveChannels(prefs, "tour").email) return;
 
     await sendEmail({
       to: recipient.email,

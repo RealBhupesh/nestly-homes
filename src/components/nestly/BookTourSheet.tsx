@@ -2,9 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { CalendarPlus, Check, Clock, Loader2, X } from "lucide-react";
+import { CalendarPlus, Check, Clock, Loader2, Video, X } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { bookTour, listSlotsForListing, type TourSlotRow } from "@/lib/tours.functions";
+import {
+  bookTour,
+  listSlotsForListing,
+  type TourMode,
+  type TourSlotRow,
+} from "@/lib/tours.functions";
 import { buildIcs, downloadIcs } from "@/lib/ics";
 
 type Slot = TourSlotRow & { taken: number };
@@ -48,7 +53,9 @@ export function BookTourSheet({
   const [note, setNote] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ start: Date; end: Date } | null>(null);
+  const [proposedMode, setProposedMode] = useState<TourMode>("in_person");
+  const [filter, setFilter] = useState<"all" | TourMode>("all");
+  const [done, setDone] = useState<{ start: Date; end: Date; mode: TourMode } | null>(null);
 
   useEffect(() => {
     if (!open || !user) return;
@@ -67,11 +74,17 @@ export function BookTourSheet({
     const out = new Map<string, Slot[]>();
     for (const s of slots) {
       if (s.taken >= s.capacity) continue;
+      const m = s.tour_mode === "video" ? "video" : "in_person";
+      if (filter !== "all" && m !== filter) continue;
       const day = fmtDay(s.starts_at);
       out.set(day, [...(out.get(day) ?? []), s]);
     }
     return [...out.entries()];
-  }, [slots]);
+  }, [slots, filter]);
+  const hasVideo = useMemo(
+    () => slots.some((s) => s.tour_mode === "video" && s.taken < s.capacity),
+    [slots],
+  );
 
   if (!open) return null;
 
@@ -81,9 +94,12 @@ export function BookTourSheet({
       `nestly-tour-${listingId}`,
       buildIcs({
         uid: `${listingId}-${done.start.getTime()}`,
-        title: `Property visit — ${listingTitle}`,
-        description: `Visit arranged through Nestly${ownerName ? ` with ${ownerName}` : ""}.`,
-        location: listingAddress,
+        title: `${done.mode === "video" ? "Video tour" : "Property visit"} — ${listingTitle}`,
+        description:
+          done.mode === "video"
+            ? `Video tour arranged through Nestly${ownerName ? ` with ${ownerName}` : ""}. The video link appears in your Nestly inbox and Tours page once the owner confirms.`
+            : `Visit arranged through Nestly${ownerName ? ` with ${ownerName}` : ""}.`,
+        location: done.mode === "video" ? "Video call (link in Nestly)" : listingAddress,
         start: done.start,
         end: done.end,
       }),
@@ -111,13 +127,18 @@ export function BookTourSheet({
           slotId: slotId ?? undefined,
           proposedAt: slot ? undefined : new Date(proposed).toISOString(),
           partySize: party,
+          mode: slot ? undefined : proposedMode,
           note: note.trim() || undefined,
           phone: phone.trim() || undefined,
         },
       });
       const start = slot ? new Date(slot.starts_at) : new Date(proposed);
       const end = slot ? new Date(slot.ends_at) : new Date(start.getTime() + 30 * 60000);
-      setDone({ start, end });
+      setDone({
+        start,
+        end,
+        mode: slot ? (slot.tour_mode === "video" ? "video" : "in_person") : proposedMode,
+      });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not book that tour");
     } finally {
@@ -170,6 +191,8 @@ export function BookTourSheet({
                 </p>
                 <p className="mt-1">
                   We've sent your request. You'll get a confirmation once the owner accepts.
+                  {done.mode === "video" &&
+                    " A private video-call link will appear in your inbox and on your Tours page when it's confirmed."}
                 </p>
               </div>
             </div>
@@ -214,9 +237,35 @@ export function BookTourSheet({
               </div>
             ) : grouped.length > 0 ? (
               <div>
-                <p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-ink/45">
-                  Open slots
-                </p>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[12px] font-semibold uppercase tracking-wider text-ink/45">
+                    Open slots
+                  </p>
+                  {hasVideo && (
+                    <div className="inline-flex rounded-full border border-ink/10 p-0.5 text-[11.5px]">
+                      {(
+                        [
+                          ["all", "All"],
+                          ["in_person", "In person"],
+                          ["video", "Video"],
+                        ] as const
+                      ).map(([v, l]) => (
+                        <button
+                          key={v}
+                          type="button"
+                          aria-pressed={filter === v}
+                          onClick={() => {
+                            setFilter(v);
+                            setSlotId(null);
+                          }}
+                          className={`rounded-full px-2.5 py-1 ${filter === v ? "bg-ink text-background" : "text-ink/60"}`}
+                        >
+                          {l}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 <div className="max-h-52 space-y-3 overflow-y-auto pr-1">
                   {grouped.map(([day, daySlots]) => (
                     <div key={day}>
@@ -236,7 +285,13 @@ export function BookTourSheet({
                                 : "border-ink/12 bg-background text-ink hover:border-ink/35"
                             }`}
                           >
-                            <Clock className="h-3.5 w-3.5" /> {fmtTime(s.starts_at)}
+                            {s.tour_mode === "video" ? (
+                              <Video className="h-3.5 w-3.5" aria-label="Video tour" />
+                            ) : (
+                              <Clock className="h-3.5 w-3.5" />
+                            )}{" "}
+                            {fmtTime(s.starts_at)}
+                            {s.tour_mode === "video" && <span className="sr-only"> (video)</span>}
                           </button>
                         ))}
                       </div>
@@ -249,6 +304,31 @@ export function BookTourSheet({
                 No published slots yet — propose a time that works for you and the owner will
                 confirm.
               </p>
+            )}
+
+            {!slotId && (
+              <div className="flex gap-2" role="group" aria-label="Tour type">
+                {(
+                  [
+                    ["in_person", "Visit in person"],
+                    ["video", "Video call"],
+                  ] as const
+                ).map(([v, l]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={proposedMode === v}
+                    onClick={() => setProposedMode(v)}
+                    className={`inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border text-[12.5px] transition ${
+                      proposedMode === v
+                        ? "border-ink bg-ink text-background"
+                        : "border-ink/12 bg-background text-ink hover:border-ink/35"
+                    }`}
+                  >
+                    {v === "video" && <Video className="h-3.5 w-3.5" />} {l}
+                  </button>
+                ))}
+              </div>
             )}
 
             {!slotId && (

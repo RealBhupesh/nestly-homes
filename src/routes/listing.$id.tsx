@@ -9,12 +9,10 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { ClientOnly } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { formatDistanceToNow } from "date-fns";
 import { useAuth } from "@/hooks/use-auth";
 import { openConversation, sendMessage } from "@/lib/messaging.functions";
 import { getListing, getSimilarListings } from "@/lib/public-listings.functions";
 import {
-  FURNISHING_LABEL,
   PROPERTY_TYPE_ICON,
   PROPERTY_TYPE_LABEL,
   formatMoney,
@@ -29,6 +27,18 @@ import { ReviewsSection, ReportDialog } from "@/components/nestly/ReviewsSection
 import { BookTourSheet } from "@/components/nestly/BookTourSheet";
 import { trackListingView, useListingLike } from "@/lib/listing-engagement";
 import { toast } from "sonner";
+import { RentBenchmark } from "@/components/nestly/RentBenchmark";
+import { NearbyTransit } from "@/components/nestly/NearbyTransit";
+import { OwnerReputation } from "@/components/nestly/trust/OwnerReputation";
+import { SafetyTips } from "@/components/nestly/trust/SafetyTips";
+import { VerifiedPhotosBadge } from "@/components/nestly/owner/VerifiedPhotosBadge";
+import { UnitAvailability } from "@/components/nestly/owner/UnitAvailability";
+import { VideoTour } from "@/components/nestly/owner/VideoTour";
+import { AddToGroupButton } from "@/components/nestly/AddToGroupButton";
+import { NotificationBell } from "@/components/nestly/NotificationBell";
+import { assignNeighbourhood, cityFor } from "@/lib/cities";
+import { useI18n, useT } from "@/lib/i18n";
+import { formatRelative } from "@/lib/i18n/relative";
 
 const ListingsMap = lazy(() =>
   import("@/components/nestly/ListingsMap").then((m) => ({ default: m.ListingsMap })),
@@ -146,39 +156,47 @@ export const Route = createFileRoute("/listing/$id")({
     };
   },
   pendingComponent: ListingSkeleton,
-  errorComponent: ({ error }) => (
+  errorComponent: ListingError,
+  notFoundComponent: ListingNotFound,
+  component: ListingDetail,
+});
+
+function ListingError({ error }: { error: Error }) {
+  const t = useT();
+  return (
     <div className="mx-auto max-w-xl px-6 pt-16 text-center">
-      <h1 className="font-display text-2xl font-semibold text-ink">Something went wrong</h1>
+      <h1 className="font-display text-2xl font-semibold text-ink">{t("errors.generic")}</h1>
       <p className="mt-2 text-ink/60">{error.message}</p>
       <Link
         to="/search"
         search={{ mode: "rent" }}
         className="mt-6 inline-flex rounded-full bg-ink px-4 py-2 text-sm font-semibold text-background"
       >
-        Back to search
+        {t("listingPage.backToSearch")}
       </Link>
     </div>
-  ),
-  notFoundComponent: () => (
+  );
+}
+
+function ListingNotFound() {
+  const t = useT();
+  return (
     <div className="mx-auto max-w-xl px-6 pt-16 text-center">
       <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink/50">404</p>
       <h1 className="mt-2 font-display text-3xl font-semibold text-ink">
-        This listing has moved on
+        {t("listingPage.goneTitle")}
       </h1>
-      <p className="mt-2 text-ink/60">
-        It may have been rented, sold, or unpublished by the owner.
-      </p>
+      <p className="mt-2 text-ink/60">{t("listingPage.goneBody")}</p>
       <Link
         to="/search"
         search={{ mode: "rent" }}
         className="mt-6 inline-flex rounded-full bg-ink px-4 py-2 text-sm font-semibold text-background"
       >
-        Browse other places
+        {t("listingPage.browseOther")}
       </Link>
     </div>
-  ),
-  component: ListingDetail,
-});
+  );
+}
 
 function ListingDetail() {
   const { listing } = Route.useLoaderData();
@@ -186,6 +204,7 @@ function ListingDetail() {
   const navigate = useNavigate();
   const href = useRouterState({ select: (s) => s.location.href });
   const { user, loading: authLoading } = useAuth();
+  const { t, locale, formatDate } = useI18n();
   const goSignIn = () => navigate({ to: "/auth", search: { redirect: href } as never });
   const [shareBusy, setShareBusy] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -197,7 +216,16 @@ function ListingDetail() {
   });
   const similar = similarQ.data ?? [];
   const firstName = ownerFirstName(listing);
-  const postedAgo = formatDistanceToNow(new Date(listing.postedAt), { addSuffix: true });
+  const postedAgo = formatRelative(listing.postedAt, locale);
+  // Link to the area guide when the listing falls inside a launched city's neighbourhood.
+  const city = cityFor({ lat: listing.lat, lng: listing.lng, city: listing.city });
+  const area = city?.launched
+    ? assignNeighbourhood(city, {
+        lat: listing.lat,
+        lng: listing.lng,
+        address: `${listing.neighborhood}, ${listing.city}`,
+      })
+    : undefined;
 
   const onShare = async () => {
     if (shareBusy) return;
@@ -218,9 +246,9 @@ function ListingDetail() {
         }
       }
       await navigator.clipboard.writeText(url);
-      toast.success("Link copied", { description: "Share it on WhatsApp, email or anywhere." });
+      toast.success(t("actions.linkCopied"), { description: t("listingPage.shareDesc") });
     } catch {
-      toast.error("Couldn't copy the link", { description: url });
+      toast.error(t("listingPage.copyFailed"), { description: url });
     } finally {
       setShareBusy(false);
     }
@@ -246,9 +274,9 @@ function ListingDetail() {
   const onLike = async () => {
     const r = await like.toggle();
     if (r.needsAuth) {
-      toast.message("Sign in to save this place", {
-        description: "We'll keep your favourites synced across devices.",
-        action: { label: "Sign in", onClick: goSignIn },
+      toast.message(t("listingPage.signInToSaveThis"), {
+        description: t("listingPage.signInToSaveDesc"),
+        action: { label: t("nav.signIn"), onClick: goSignIn },
       });
     }
   };
@@ -269,7 +297,7 @@ function ListingDetail() {
             : navigate({ to: "/search", search: { mode: listing.listingType } })
         }
         className="fixed left-4 top-4 z-50 inline-flex items-center gap-1.5 rounded-full border border-ink/10 bg-white/90 px-3.5 py-2 text-[13px] font-semibold text-ink shadow-lg backdrop-blur-md transition hover:border-ink/25 hover:bg-white sm:left-6 sm:top-6"
-        aria-label="Go back"
+        aria-label={t("listingPage.goBack")}
       >
         <svg
           viewBox="0 0 24 24"
@@ -282,31 +310,34 @@ function ListingDetail() {
         >
           <path d="M15 18l-6-6 6-6" />
         </svg>
-        Back
+        {t("actions.back")}
       </button>
       {!authLoading && (
-        <Link
-          to={user ? "/dashboard" : "/auth"}
-          search={(user ? undefined : { redirect: href }) as never}
-          className="fixed right-4 top-4 z-50 inline-flex items-center rounded-full border border-ink/10 bg-white/90 px-3.5 py-2 text-[13px] font-semibold text-ink shadow-lg backdrop-blur-md transition hover:border-ink/25 hover:bg-white sm:right-6 sm:top-6"
-        >
-          {user ? "Dashboard" : "Sign in"}
-        </Link>
+        <div className="fixed right-4 top-4 z-50 flex items-center gap-1.5 sm:right-6 sm:top-6">
+          {user && (
+            <span className="rounded-full border border-ink/10 bg-white/90 shadow-lg backdrop-blur-md">
+              <NotificationBell />
+            </span>
+          )}
+          <Link
+            to={user ? "/dashboard" : "/auth"}
+            search={(user ? undefined : { redirect: href }) as never}
+            className="inline-flex items-center rounded-full border border-ink/10 bg-white/90 px-3.5 py-2 text-[13px] font-semibold text-ink shadow-lg backdrop-blur-md transition hover:border-ink/25 hover:bg-white"
+          >
+            {user ? t("nav.dashboard") : t("nav.signIn")}
+          </Link>
+        </div>
       )}
 
       {/* Breadcrumb */}
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <nav className="flex items-center gap-1.5 text-[12px] text-ink/50">
           <Link to="/" className="hover:text-ink">
-            Home
+            {t("nav.home")}
           </Link>
           <span>/</span>
-          <Link
-            to="/search"
-            search={{ mode: listing.listingType }}
-            className="hover:text-ink capitalize"
-          >
-            {listing.listingType}
+          <Link to="/search" search={{ mode: listing.listingType }} className="hover:text-ink">
+            {isRent ? t("nav.rent") : t("search.sale")}
           </Link>
           <span>/</span>
           <span className="truncate text-ink/80">{listing.neighborhood}</span>
@@ -321,11 +352,13 @@ function ListingDetail() {
                   <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor">
                     <path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
                   </svg>
-                  Verified owner
+                  {t("listing.ownerVerified")}
                 </span>
               )}
+              <VerifiedPhotosBadge listingId={listing.id} />
               <span className="rounded-full bg-ink/[0.05] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink/70">
-                {PROPERTY_TYPE_LABEL[listing.propertyType]} · for {listing.listingType}
+                {t(`propertyType.${listing.propertyType}`)} ·{" "}
+                {isRent ? t("common.forRent") : t("common.forSale")}
               </span>
             </div>
             <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
@@ -334,10 +367,13 @@ function ListingDetail() {
             <p className="mt-1.5 text-[14px] text-ink/60">
               {listing.neighborhood !== listing.city ? `${listing.neighborhood}, ` : ""}
               {listing.city}
-              {listing.landmark ? ` · near ${listing.landmark}` : ""} · listed {postedAgo}
+              {listing.landmark
+                ? ` · ${t("listingPage.nearLandmark", { place: listing.landmark })}`
+                : ""}{" "}
+              · {t("listingPage.listedWhen", { when: postedAgo })}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onLike}
@@ -358,7 +394,7 @@ function ListingDetail() {
               >
                 <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" />
               </svg>
-              {like.liked ? "Saved" : "Save"}
+              {like.liked ? t("common.saved") : t("actions.save")}
               {like.count > 0 && (
                 <span className="tabular text-[11px] text-ink/50">· {like.count}</span>
               )}
@@ -378,8 +414,9 @@ function ListingDetail() {
               >
                 <path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v14" />
               </svg>
-              Share
+              {t("actions.share")}
             </button>
+            <AddToGroupButton listingId={listing.id} />
           </div>
         </header>
 
@@ -391,9 +428,7 @@ function ListingDetail() {
                 <div className="text-6xl" aria-hidden>
                   {PROPERTY_TYPE_ICON[listing.propertyType]}
                 </div>
-                <p className="mt-2 text-[13px] text-ink/55">
-                  The owner hasn't added photos yet — ask for some when you message.
-                </p>
+                <p className="mt-2 text-[13px] text-ink/55">{t("listingPage.noPhotos")}</p>
               </div>
             </div>
           )}
@@ -458,7 +493,7 @@ function ListingDetail() {
                 />
                 {i === 3 && photos.length > 5 && (
                   <span className="absolute inset-0 flex items-center justify-center bg-ink/40 text-[13px] font-semibold text-background backdrop-blur-[2px]">
-                    +{photos.length - 5} photos
+                    {t("listingPage.morePhotos", { count: photos.length - 5 })}
                   </span>
                 )}
               </button>
@@ -472,44 +507,52 @@ function ListingDetail() {
           <div className="min-w-0">
             {/* Stat strip */}
             <div className="grid grid-cols-2 gap-3 border-b border-ink/[0.06] pb-6 sm:grid-cols-4">
-              <Stat label="Bedrooms" value={String(listing.beds)} />
-              <Stat label="Bathrooms" value={String(listing.baths)} />
-              <Stat label="Area" value={listing.areaSqft ? `${listing.areaSqft} ft²` : "—"} />
-              <Stat label="Furnishing" value={FURNISHING_LABEL[listing.furnished]} />
+              <Stat label={t("search.bedrooms")} value={String(listing.beds)} />
+              <Stat label={t("listing.bathrooms")} value={String(listing.baths)} />
+              <Stat
+                label={t("listing.area")}
+                value={listing.areaSqft ? `${listing.areaSqft} ${t("units.sqft")}` : "—"}
+              />
+              <Stat label={t("search.furnishing")} value={t(`furnishing.${listing.furnished}`)} />
             </div>
+
+            {/* Owner video walkthrough (renders nothing without one) */}
+            <VideoTour listingId={listing.id} className="mt-6" />
 
             {/* Overview */}
             <section className="border-b border-ink/[0.06] py-6">
-              <h2 className="font-display text-xl font-semibold text-ink">About this place</h2>
+              <h2 className="font-display text-xl font-semibold text-ink">
+                {t("listing.description")}
+              </h2>
               {listing.description.trim() ? (
                 <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-ink/75">
                   {listing.description}
                 </p>
               ) : (
                 <p className="mt-3 text-[15px] leading-relaxed text-ink/55">
-                  The owner hasn't written a description yet. Message {firstName} to ask about the
-                  place.
+                  {t("listingPage.noDescription", { name: firstName })}
                 </p>
               )}
               {listing.availableFrom && (
                 <p className="mt-3 text-[13px] text-ink/60">
-                  Available from{" "}
+                  {t("listing.availableFrom")}{" "}
                   <span className="font-semibold text-ink">
-                    {new Date(listing.availableFrom).toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
+                    {formatDate(listing.availableFrom)}
                   </span>
                 </p>
               )}
             </section>
 
+            {/* Rooms / beds still free in a multi-unit place (PG, shared flat) */}
+            <div className="border-b border-ink/[0.06] py-6 empty:hidden">
+              <UnitAvailability listingId={listing.id} />
+            </div>
+
             {/* Amenities */}
             {listing.amenities.length > 0 && (
               <section className="border-b border-ink/[0.06] py-6">
                 <h2 className="font-display text-xl font-semibold text-ink">
-                  What this place offers
+                  {t("listingPage.offers")}
                 </h2>
                 <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {listing.amenities.map((a: string) => (
@@ -535,7 +578,9 @@ function ListingDetail() {
             {/* Nearby */}
             {listing.nearby.length > 0 && (
               <section className="border-b border-ink/[0.06] py-6">
-                <h2 className="font-display text-xl font-semibold text-ink">Nearby</h2>
+                <h2 className="font-display text-xl font-semibold text-ink">
+                  {t("listing.nearby")}
+                </h2>
                 <ul className="mt-3 flex flex-wrap gap-2">
                   {listing.nearby.map((n) => (
                     <li
@@ -551,7 +596,9 @@ function ListingDetail() {
 
             {/* Map */}
             <section className="py-6">
-              <h2 className="font-display text-xl font-semibold text-ink">Where you'll be</h2>
+              <h2 className="font-display text-xl font-semibold text-ink">
+                {t("listingPage.whereYoullBe")}
+              </h2>
               <p className="mt-1 text-[13px] text-ink/60">
                 {listing.neighborhood !== listing.city ? `${listing.neighborhood}, ` : ""}
                 {listing.city}
@@ -575,43 +622,52 @@ function ListingDetail() {
                 </div>
               ) : (
                 <p className="mt-4 rounded-2xl border border-dashed border-ink/[0.12] p-4 text-[13px] text-ink/55">
-                  The exact location isn't on the map yet. Ask {firstName} for the address when you
-                  get in touch.
+                  {t("listingPage.noMap", { name: firstName })}
                 </p>
+              )}
+              {hasCoords(listing) && (
+                <NearbyTransit lat={listing.lat} lng={listing.lng} className="mt-4" />
+              )}
+              {area && (
+                <Link
+                  to="/neighborhoods/$slug"
+                  params={{ slug: area.slug }}
+                  className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-ink/[0.08] bg-background px-4 py-3 text-[13.5px] font-medium text-ink transition hover:border-ink/25"
+                >
+                  <span>{t("listingPage.exploreArea", { area: area.name })}</span>
+                  <span aria-hidden>→</span>
+                </Link>
               )}
             </section>
           </div>
 
-          {/* Right — sticky sidebar */}
-          <aside className="lg:sticky lg:top-28 lg:self-start">
+          {/* Sticky on desktop; scrolls internally if the trust cards make it taller than the viewport */}
+          <aside className="lg:sticky lg:top-28 lg:-mx-2 lg:max-h-[calc(100svh-8rem)] lg:self-start lg:overflow-y-auto lg:px-2 lg:pb-4">
             <div className="rounded-3xl border border-ink/[0.08] bg-card p-5 shadow-tactile">
               <div className="flex items-baseline gap-2">
                 <span className="font-display text-3xl font-bold tracking-tight text-ink">
                   {formatMoney(monthly)}
                 </span>
-                {isRent && <span className="text-[13px] text-ink/60">/month</span>}
+                {isRent && <span className="text-[13px] text-ink/60">{t("units.perMonth")}</span>}
               </div>
 
               {isRent ? (
                 <dl className="mt-5 space-y-3 border-t border-ink/[0.06] pt-4 text-[13.5px]">
-                  <Row label="Monthly rent" value={formatMoney(monthly)} />
+                  <Row label={t("listingPage.monthlyRent")} value={formatMoney(monthly)} />
                   <Row
-                    label="Refundable deposit"
-                    value={deposit != null ? formatMoney(deposit) : "Ask owner"}
+                    label={t("listingPage.refundableDeposit")}
+                    value={deposit != null ? formatMoney(deposit) : t("listingPage.askOwner")}
                   />
-                  <Row label="Nestly fee" value="Free" />
+                  <Row label={t("listingPage.nestlyFee")} value={t("listingPage.free")} />
                   {deposit != null && (
                     <div className="mt-3 flex items-center justify-between border-t border-ink/[0.06] pt-3 text-[14px] font-semibold text-ink">
-                      <span>Move-in total</span>
+                      <span>{t("listingPage.moveInTotal")}</span>
                       <span>{formatMoney(movedInTotal)}</span>
                     </div>
                   )}
                 </dl>
               ) : (
-                <p className="mt-3 text-[13px] text-ink/60">
-                  Asking price set by the owner. Registration, stamp duty and legal costs are
-                  separate.
-                </p>
+                <p className="mt-3 text-[13px] text-ink/60">{t("listingPage.saleNote")}</p>
               )}
 
               <div className="mt-5 flex flex-col gap-2">
@@ -623,7 +679,7 @@ function ListingDetail() {
                   }}
                   className="group inline-flex h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-[13.5px] font-semibold text-background transition hover:brightness-110"
                 >
-                  Contact {firstName}
+                  {t("listingPage.contactName", { name: firstName })}
                   <svg
                     viewBox="0 0 24 24"
                     className="h-3.5 w-3.5 transition group-hover:translate-x-0.5"
@@ -650,62 +706,22 @@ function ListingDetail() {
                     <rect x="3" y="4.5" width="18" height="16" rx="3" />
                     <path d="M3 9.5h18M8 3v3M16 3v3" />
                   </svg>
-                  Book a tour
+                  {t("actions.bookTour")}
                 </button>
               </div>
 
               <p className="mt-3 flex items-center gap-1.5 text-[11.5px] text-ink/50">
-                <span className="h-1.5 w-1.5 rounded-full bg-coral" /> 0% broker fees on Nestly.
-                {listing.ownerVerified ? " Owner verified." : ""}
+                <span className="h-1.5 w-1.5 rounded-full bg-coral" /> {t("listingPage.zeroFees")}
+                {listing.ownerVerified ? ` ${t("listingPage.ownerVerifiedShort")}` : ""}
               </p>
             </div>
 
-            {/* Owner card */}
-            <div className="mt-4 flex items-center gap-3 rounded-2xl border border-ink/[0.08] bg-background p-4">
-              <div className="grid h-11 w-11 place-items-center rounded-full bg-ink text-background font-display text-sm font-semibold">
-                {listing.ownerName.charAt(0)}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
-                  {listing.ownerName}
-                  {listing.ownerVerified && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink/70">
-                      <svg
-                        viewBox="0 0 24 24"
-                        className="h-3 w-3"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="m4.5 12.5 5 5 10-11" />
-                      </svg>
-                      Verified
-                    </span>
-                  )}
-                </p>
-                <p className="text-[11.5px] text-ink/55">Listed {postedAgo}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setReportOpen(true)}
-              className="mt-3 inline-flex items-center gap-1.5 px-1 text-[12px] font-medium text-ink/50 hover:text-ink"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="h-3.5 w-3.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M4 21V4h11l-1 4h6v9h-9l1-4H4" />
-              </svg>
-              Report this listing
-            </button>
+            {/* How the asking price compares with similar listings */}
+            <RentBenchmark listingId={listing.id} className="mt-4" />
+
+            {/* Trust: owner track record, then safety guidance (with report) */}
+            <OwnerReputation listingId={listing.id} className="mt-4" />
+            <SafetyTips variant="listing" onReport={() => setReportOpen(true)} className="mt-4" />
           </aside>
         </div>
 
@@ -723,7 +739,7 @@ function ListingDetail() {
         {similar.length > 0 && (
           <section className="mt-16 border-t border-ink/[0.06] pt-10">
             <h2 className="font-display text-2xl font-semibold text-ink">
-              More places in {listing.city}
+              {t("listingPage.morePlaces", { city: listing.city })}
             </h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {similar.map((l) => (
@@ -747,15 +763,15 @@ function ListingDetail() {
               <span className="font-display text-lg font-bold tracking-tight text-ink">
                 {formatMoney(monthly)}
               </span>
-              {isRent && <span className="text-[11.5px] text-ink/55">/mo</span>}
+              {isRent && <span className="text-[11.5px] text-ink/55">{t("units.perMo")}</span>}
             </div>
             <p className="truncate text-[11px] text-ink/55">
-              {firstName} · listed {postedAgo}
+              {firstName} · {t("listingPage.listedWhen", { when: postedAgo })}
             </p>
           </div>
           <button
             type="button"
-            aria-label="Book a tour"
+            aria-label={t("actions.bookTour")}
             onClick={() => setTourOpen(true)}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-background text-ink hover:bg-ink/[0.04]"
           >
@@ -779,7 +795,7 @@ function ListingDetail() {
             }}
             className="group inline-flex h-11 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-semibold text-background transition hover:brightness-110"
           >
-            Contact
+            {t("listingPage.contact")}
             <svg
               viewBox="0 0 24 24"
               className="h-3.5 w-3.5 transition group-hover:translate-x-0.5"
@@ -803,7 +819,7 @@ function ListingDetail() {
         >
           <button
             type="button"
-            aria-label="Close"
+            aria-label={t("actions.close")}
             onClick={() => setLightbox(null)}
             className="absolute right-5 top-5 grid h-10 w-10 place-items-center rounded-full bg-background/10 text-background hover:bg-background/20"
           >
@@ -819,7 +835,7 @@ function ListingDetail() {
           </button>
           <button
             type="button"
-            aria-label="Previous"
+            aria-label={t("listingPage.previous")}
             onClick={(e) => {
               e.stopPropagation();
               setLightbox((i) => (i! - 1 + photos.length) % photos.length);
@@ -844,7 +860,7 @@ function ListingDetail() {
           />
           <button
             type="button"
-            aria-label="Next"
+            aria-label={t("actions.next")}
             onClick={(e) => {
               e.stopPropagation();
               setLightbox((i) => (i! + 1) % photos.length);
@@ -889,12 +905,12 @@ function ListingDetail() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Contact ${listing.ownerName}`}
+          aria-label={t("listingPage.contactName", { name: listing.ownerName })}
           className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center"
         >
           <button
             type="button"
-            aria-label="Close contact sheet"
+            aria-label={t("listingPage.closeContact")}
             onClick={() => setContactOpen(false)}
             className="absolute inset-0 bg-ink/50 backdrop-blur-sm animate-fade-in"
           />
@@ -909,7 +925,7 @@ function ListingDetail() {
             <div className="flex items-start justify-between gap-4 px-5 pt-4">
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/50">
-                  {contactSent ? "Message sent" : "Contact owner"}
+                  {contactSent ? t("listingPage.messageSent") : t("actions.contactOwner")}
                 </p>
                 <h3 className="mt-1 truncate font-display text-lg font-semibold text-ink">
                   {listing.ownerName} · {listing.neighborhood}
@@ -917,7 +933,7 @@ function ListingDetail() {
               </div>
               <button
                 type="button"
-                aria-label="Close"
+                aria-label={t("actions.close")}
                 onClick={() => setContactOpen(false)}
                 className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ink/10 bg-background text-ink hover:bg-ink/[0.04]"
               >
@@ -936,10 +952,8 @@ function ListingDetail() {
             {contactSent ? (
               <div className="px-5 pb-5 pt-4">
                 <div className="rounded-2xl border border-teal/20 bg-teal/[0.06] p-4 text-[13.5px] text-ink/80">
-                  <p className="font-semibold text-ink">Message sent.</p>
-                  <p className="mt-1">
-                    We've sent it to {firstName}. You'll see their reply in your Nestly inbox.
-                  </p>
+                  <p className="font-semibold text-ink">{t("listingPage.messageSent")}</p>
+                  <p className="mt-1">{t("listingPage.sentBody", { name: firstName })}</p>
                 </div>
                 <div className="mt-4 flex gap-2">
                   <button
@@ -947,14 +961,14 @@ function ListingDetail() {
                     onClick={() => setContactOpen(false)}
                     className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-ink/10 bg-background px-4 text-[13.5px] font-semibold text-ink hover:bg-ink/[0.04]"
                   >
-                    Back to listing
+                    {t("listingPage.backToListing")}
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate({ to: "/dashboard/inbox" })}
                     className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-ink px-4 text-[13.5px] font-semibold text-background hover:brightness-110"
                   >
-                    Open inbox
+                    {t("listingPage.openInbox")}
                   </button>
                 </div>
               </div>
@@ -970,7 +984,10 @@ function ListingDetail() {
                   }
                   const body =
                     contactForm.message.trim() ||
-                    `Hi ${firstName}, is "${listing.title}" still available?${contactForm.date ? ` Could we visit on ${contactForm.date}?` : ""}`;
+                    t("listingPage.defaultMessage", { name: firstName, title: listing.title }) +
+                      (contactForm.date
+                        ? ` ${t("listingPage.defaultVisit", { date: contactForm.date })}`
+                        : "");
                   setContactBusy(true);
                   try {
                     // The server derives the owner from the listing id.
@@ -984,7 +1001,7 @@ function ListingDetail() {
                     await sendMsg({ data: { conversationId: conv.id, body, kind: "text" } });
                     setContactSent(true);
                   } catch (err) {
-                    const msg = err instanceof Error ? err.message : "Could not send message";
+                    const msg = err instanceof Error ? err.message : t("listingPage.sendFailed");
                     setContactError(msg);
                     toast.error(msg);
                   } finally {
@@ -1012,14 +1029,15 @@ function ListingDetail() {
                     <p className="truncate text-[13px] font-semibold text-ink">{listing.title}</p>
                     <p className="truncate text-[11.5px] text-ink/55">
                       {formatMoney(listing.price)}
-                      {isRent ? "/mo" : ""} · {listing.beds}BR · {listing.neighborhood}
+                      {isRent ? t("units.perMo") : ""} · {t("common.beds", { count: listing.beds })}{" "}
+                      · {listing.neighborhood}
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-3">
                   {isRent && (
-                    <Field label="Preferred visit date (optional)">
+                    <Field label={t("listingPage.visitDate")}>
                       <input
                         type="date"
                         value={contactForm.date}
@@ -1028,12 +1046,12 @@ function ListingDetail() {
                       />
                     </Field>
                   )}
-                  <Field label="Message">
+                  <Field label={t("actions.message")}>
                     <textarea
                       rows={3}
                       value={contactForm.message}
                       onChange={(e) => setContactForm((f) => ({ ...f, message: e.target.value }))}
-                      placeholder={`Hi ${firstName}, is this still available? I'd love to know more.`}
+                      placeholder={t("listingPage.messagePlaceholder", { name: firstName })}
                       className="w-full resize-none rounded-xl border border-ink/10 bg-background p-3 text-[14px] text-ink outline-none focus:border-ink/40"
                     />
                   </Field>
@@ -1049,7 +1067,11 @@ function ListingDetail() {
                   disabled={contactBusy}
                   className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-4 text-[13.5px] font-semibold text-background hover:brightness-110 disabled:opacity-60"
                 >
-                  {contactBusy ? "Sending…" : user ? "Send message" : "Sign in to message"}
+                  {contactBusy
+                    ? t("listingPage.sending")
+                    : user
+                      ? t("listingPage.sendMessage")
+                      : t("listingPage.signInToMessage")}
                   <svg
                     viewBox="0 0 24 24"
                     className="h-3.5 w-3.5"
@@ -1061,7 +1083,7 @@ function ListingDetail() {
                   </svg>
                 </button>
                 <p className="mt-2 text-center text-[11px] text-ink/50">
-                  Replies land in your Nestly inbox. Never pay a deposit before visiting.
+                  {t("listingPage.repliesNote")}
                 </p>
               </form>
             )}
