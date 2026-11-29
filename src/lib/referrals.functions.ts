@@ -32,7 +32,11 @@ export interface ReferralOverview {
   /** Qualified referrals not yet spent on a reward. */
   progress: number;
   canClaim: boolean;
-  referrals: Array<{ id: string; status: "pending" | "qualified" | "rewarded"; created_at: string }>;
+  referrals: Array<{
+    id: string;
+    status: "pending" | "qualified" | "rewarded";
+    created_at: string;
+  }>;
   listings: Array<{ id: string; title: string }>;
   boosts: Array<{ id: string; listing_id: string; starts_at: string; ends_at: string }>;
   boostsAvailable: boolean;
@@ -42,7 +46,11 @@ async function getOrCreateCode(
   db: Awaited<ReturnType<typeof adminDb>>,
   userId: string,
 ): Promise<string | Unavailable> {
-  const existing = await db.from("referral_codes").select("code").eq("user_id", userId).maybeSingle();
+  const existing = await db
+    .from("referral_codes")
+    .select("code")
+    .eq("user_id", userId)
+    .maybeSingle();
   if (existing.error) {
     if (isMissingRelation(existing.error)) return UNAVAILABLE;
     throw new Error("Could not load your referral code.");
@@ -50,11 +58,19 @@ async function getOrCreateCode(
   if (existing.data) return (existing.data as { code: string }).code;
   for (let i = 0; i < 5; i++) {
     const code = randomCode();
-    const ins = await db.from("referral_codes").insert({ user_id: userId, code }).select("code").single();
+    const ins = await db
+      .from("referral_codes")
+      .insert({ user_id: userId, code })
+      .select("code")
+      .single();
     if (!ins.error) return (ins.data as { code: string }).code;
     if (ins.error.code === "23505") {
       // Either the code collided or a concurrent request created ours.
-      const again = await db.from("referral_codes").select("code").eq("user_id", userId).maybeSingle();
+      const again = await db
+        .from("referral_codes")
+        .select("code")
+        .eq("user_id", userId)
+        .maybeSingle();
       if (again.data) return (again.data as { code: string }).code;
       continue;
     }
@@ -153,7 +169,8 @@ export const attachReferral = createServerFn({ method: "POST" })
       }
       const referrerId = (codeRow.data as { user_id: string } | null)?.user_id;
       if (!referrerId) return { ok: false, reason: "That referral code doesn't exist." };
-      if (referrerId === context.userId) return { ok: false, reason: "You can't use your own code." };
+      if (referrerId === context.userId)
+        return { ok: false, reason: "You can't use your own code." };
 
       // Only new accounts, and only before their first published listing.
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -168,7 +185,10 @@ export const attachReferral = createServerFn({ method: "POST" })
         .eq("owner_id", context.userId)
         .eq("status", "published");
       if ((published.count ?? 0) > 0) {
-        return { ok: false, reason: "Referral codes only apply before your first listing goes live." };
+        return {
+          ok: false,
+          reason: "Referral codes only apply before your first listing goes live.",
+        };
       }
 
       const ins = await db.from("referrals").insert({
@@ -178,7 +198,8 @@ export const attachReferral = createServerFn({ method: "POST" })
         status: "pending",
       });
       if (ins.error) {
-        if (ins.error.code === "23505") return { ok: false, reason: "You've already used a referral code." };
+        if (ins.error.code === "23505")
+          return { ok: false, reason: "You've already used a referral code." };
         if (isMissingRelation(ins.error)) return UNAVAILABLE;
         console.error("[referrals] attach failed:", ins.error.message);
         return { ok: false, reason: "Could not apply the referral code." };
@@ -191,25 +212,27 @@ export const attachReferral = createServerFn({ method: "POST" })
 export const claimReferralReward = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ listingId: z.string().uuid() }).parse(input))
-  .handler(async ({ data, context }): Promise<{ boostId: string; endsAt: string } | Unavailable> => {
-    const { enforceRateLimit } = await import("@/lib/rate-limit");
-    await enforceRateLimit(`referral:claim:${context.userId}`, 10, 3600);
-    const db = await adminDb();
-    const { data: boostId, error } = await db.rpc("claim_referral_reward", {
-      _user_id: context.userId,
-      _listing_id: data.listingId,
-    });
-    if (error) {
-      if (isMissingRelation(error)) return UNAVAILABLE;
-      // P0001 = our own friendly RAISE EXCEPTION messages.
-      if (error.code === "P0001" && error.message) throw new Error(error.message);
-      console.error("[referrals] claim failed:", error.message);
-      throw new Error("Could not claim the boost. Please try again.");
-    }
-    // Feature it right away (MONEY's boosts-expire cron also reconciles this).
-    await db.from("listings").update({ is_featured: true }).eq("id", data.listingId);
-    return {
-      boostId: String(boostId),
-      endsAt: new Date(Date.now() + REFERRAL_BOOST_DAYS * 86_400_000).toISOString(),
-    };
-  });
+  .handler(
+    async ({ data, context }): Promise<{ boostId: string; endsAt: string } | Unavailable> => {
+      const { enforceRateLimit } = await import("@/lib/rate-limit");
+      await enforceRateLimit(`referral:claim:${context.userId}`, 10, 3600);
+      const db = await adminDb();
+      const { data: boostId, error } = await db.rpc("claim_referral_reward", {
+        _user_id: context.userId,
+        _listing_id: data.listingId,
+      });
+      if (error) {
+        if (isMissingRelation(error)) return UNAVAILABLE;
+        // P0001 = our own friendly RAISE EXCEPTION messages.
+        if (error.code === "P0001" && error.message) throw new Error(error.message);
+        console.error("[referrals] claim failed:", error.message);
+        throw new Error("Could not claim the boost. Please try again.");
+      }
+      // Feature it right away (MONEY's boosts-expire cron also reconciles this).
+      await db.from("listings").update({ is_featured: true }).eq("id", data.listingId);
+      return {
+        boostId: String(boostId),
+        endsAt: new Date(Date.now() + REFERRAL_BOOST_DAYS * 86_400_000).toISOString(),
+      };
+    },
+  );

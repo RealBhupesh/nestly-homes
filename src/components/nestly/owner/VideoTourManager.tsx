@@ -16,7 +16,11 @@ import {
 import { FEATURE_SOON, isUnavailable } from "@/lib/supply-db";
 import { NeedsDraft } from "./NeedsDraft";
 
-const EXT: Record<string, string> = { "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" };
+const EXT: Record<string, string> = {
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+};
 
 /** Read duration and grab a poster frame (WebP) from a local video file. */
 async function inspectVideo(file: File): Promise<{ duration: number; poster: Blob | null }> {
@@ -114,9 +118,12 @@ export function VideoTourManager({ userId, listingId, ensureListing, onChange }:
     try {
       setStep("Checking video…");
       const { duration, poster } = await inspectVideo(file);
-      if (!Number.isFinite(duration) || duration <= 0) throw new Error("Couldn't read the video length.");
+      if (!Number.isFinite(duration) || duration <= 0)
+        throw new Error("Couldn't read the video length.");
       if (duration > VIDEO_MAX_SECONDS + 0.5) {
-        throw new Error(`Video is ${Math.round(duration)} s — keep it to ${VIDEO_MAX_SECONDS} s or less.`);
+        throw new Error(
+          `Video is ${Math.round(duration)} s — keep it to ${VIDEO_MAX_SECONDS} s or less.`,
+        );
       }
       const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const path = `${userId}/${listingId}/tour-${stamp}.${EXT[mime]}`;
@@ -137,7 +144,11 @@ export function VideoTourManager({ userId, listingId, ensureListing, onChange }:
         const pp = `${userId}/${listingId}/poster-${stamp}.${poster.type === "image/webp" ? "webp" : "jpg"}`;
         const pu = await supabase.storage
           .from(VIDEO_BUCKET)
-          .upload(pp, poster, { contentType: poster.type, cacheControl: "31536000", upsert: false });
+          .upload(pp, poster, {
+            contentType: poster.type,
+            cacheControl: "31536000",
+            upsert: false,
+          });
         if (!pu.error) {
           posterPath = pp;
           uploaded.push(pp);
@@ -145,7 +156,14 @@ export function VideoTourManager({ userId, listingId, ensureListing, onChange }:
       }
       setStep("Saving…");
       const res = await save({
-        data: { listingId, path, posterPath, durationS: duration, sizeBytes: file.size, mimeType: mime as (typeof VIDEO_MIME_TYPES)[number] },
+        data: {
+          listingId,
+          path,
+          posterPath,
+          durationS: duration,
+          sizeBytes: file.size,
+          mimeType: mime as (typeof VIDEO_MIME_TYPES)[number],
+        },
       });
       if (isUnavailable(res)) {
         await supabase.storage.from(VIDEO_BUCKET).remove(uploaded);
@@ -182,8 +200,12 @@ export function VideoTourManager({ userId, listingId, ensureListing, onChange }:
 
   return (
     <div className="border-t border-black/[0.08] pt-6">
-      <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-black/45">Video tour · optional</p>
-      <h4 className="mt-1.5 text-[16px] font-medium leading-snug text-black">60-second walkthrough</h4>
+      <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-black/45">
+        Video tour · optional
+      </p>
+      <h4 className="mt-1.5 text-[16px] font-medium leading-snug text-black">
+        60-second walkthrough
+      </h4>
       <p className="mt-1 max-w-[52ch] text-[12.5px] leading-relaxed text-black/55">
         Walk through slowly with your phone held horizontally. Up to {VIDEO_MAX_SECONDS} s and 50 MB
         (MP4, WebM or MOV). Shown on your listing once it's published.
@@ -240,7 +262,11 @@ export function VideoTourManager({ userId, listingId, ensureListing, onChange }:
                 ) : (
                   <Upload className="h-3.5 w-3.5" />
                 )}
-                {busy === "upload" ? step || "Uploading…" : video ? "Replace video" : "Upload video"}
+                {busy === "upload"
+                  ? step || "Uploading…"
+                  : video
+                    ? "Replace video"
+                    : "Upload video"}
               </button>
               {video && (
                 <button
@@ -249,11 +275,17 @@ export function VideoTourManager({ userId, listingId, ensureListing, onChange }:
                   onClick={onDelete}
                   className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] text-red-600 transition hover:bg-red-50 disabled:opacity-40"
                 >
-                  {busy === "delete" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                  {busy === "delete" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-3.5 w-3.5" />
+                  )}
                   Remove
                 </button>
               )}
-              {video && <span className="text-[11.5px] text-black/45">{Math.round(video.durationS)} s</span>}
+              {video && (
+                <span className="text-[11.5px] text-black/45">{Math.round(video.durationS)} s</span>
+              )}
             </div>
           </div>
         )}

@@ -19,7 +19,12 @@ export const SHARING_LABEL: Record<SharingType, string> = {
   triple: "Triple sharing",
   quad: "4-sharing",
 };
-export const SHARING_BEDS: Record<SharingType, number> = { single: 1, double: 2, triple: 3, quad: 4 };
+export const SHARING_BEDS: Record<SharingType, number> = {
+  single: 1,
+  double: 2,
+  triple: 3,
+  quad: 4,
+};
 
 export interface ListingUnit {
   id: string;
@@ -154,9 +159,7 @@ const unitInput = z
 export const saveListingUnits = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z
-      .object({ listingId: z.string().uuid(), units: z.array(unitInput).max(60) })
-      .parse(input),
+    z.object({ listingId: z.string().uuid(), units: z.array(unitInput).max(60) }).parse(input),
   )
   .handler(async ({ data, context }): Promise<{ units: ListingUnit[] } | Unavailable> => {
     const { enforceRateLimit } = await import("@/lib/rate-limit");
@@ -170,10 +173,16 @@ export const saveListingUnits = createServerFn({ method: "POST" })
       throw new Error("Could not save rooms.");
     }
     const existingIds = new Set(((existing.data ?? []) as { id: string }[]).map((r) => r.id));
-    const keep = new Set(data.units.map((u) => u.id).filter((x): x is string => !!x && existingIds.has(x)));
+    const keep = new Set(
+      data.units.map((u) => u.id).filter((x): x is string => !!x && existingIds.has(x)),
+    );
     const toDelete = [...existingIds].filter((id) => !keep.has(id));
     if (toDelete.length) {
-      const del = await db.from("listing_units").delete().in("id", toDelete).eq("listing_id", data.listingId);
+      const del = await db
+        .from("listing_units")
+        .delete()
+        .in("id", toDelete)
+        .eq("listing_id", data.listingId);
       if (del.error) throw new Error("Could not save rooms.");
     }
     const rows = data.units.map((u, i) => ({

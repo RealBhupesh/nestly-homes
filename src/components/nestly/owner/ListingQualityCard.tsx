@@ -25,14 +25,41 @@ const GRADE_COLOR = {
   fair: "text-amber-600",
   poor: "text-red-600",
 } as const;
-const GRADE_LABEL = { great: "Great", good: "Good", fair: "Needs work", poor: "Incomplete" } as const;
+const GRADE_LABEL = {
+  great: "Great",
+  good: "Good",
+  fair: "Needs work",
+  poor: "Incomplete",
+} as const;
 
-function Ring({ score, grade, size = 44 }: { score: number; grade: keyof typeof GRADE_COLOR; size?: number }) {
+function Ring({
+  score,
+  grade,
+  size = 44,
+}: {
+  score: number;
+  grade: keyof typeof GRADE_COLOR;
+  size?: number;
+}) {
   const r = (size - 6) / 2;
   const c = 2 * Math.PI * r;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className={GRADE_COLOR[grade]} aria-hidden>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeOpacity={0.15} strokeWidth={4} />
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      className={GRADE_COLOR[grade]}
+      aria-hidden
+    >
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity={0.15}
+        strokeWidth={4}
+      />
       <circle
         cx={size / 2}
         cy={size / 2}
@@ -92,7 +119,9 @@ export function ListingQualityCard({
             </span>
           </span>
           {q.nudges.length > 0 && (
-            <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-ink/40 transition ${open ? "rotate-180" : ""}`} />
+            <ChevronDown
+              className={`h-3.5 w-3.5 shrink-0 text-ink/40 transition ${open ? "rotate-180" : ""}`}
+            />
           )}
         </button>
         {open && q.nudges.length > 0 && (
@@ -117,7 +146,9 @@ export function ListingQualityCard({
       <div className="flex items-center gap-3">
         <Ring score={q.score} grade={q.grade} size={52} />
         <div>
-          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-black/45">Listing quality</p>
+          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-black/45">
+            Listing quality
+          </p>
           <p className="text-[15px] font-medium text-black">{GRADE_LABEL[q.grade]}</p>
         </div>
       </div>
@@ -130,7 +161,9 @@ export function ListingQualityCard({
         <p className="mt-3 text-[12px] text-black/55">Everything's in place. Nice work.</p>
       ) : (
         <>
-          <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.14em] text-black/45">Fix next</p>
+          <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.14em] text-black/45">
+            Fix next
+          </p>
           <ol className="mt-2 space-y-2">
             {q.nudges.slice(0, open ? undefined : 4).map((n) => (
               <li key={n.id} className="flex gap-2 text-[12px] leading-snug text-black/70">

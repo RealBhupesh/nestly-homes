@@ -5,7 +5,12 @@ import { getVerifiedPhotos, type VerifiedPhotosSummary } from "@/lib/photo-verif
 import { VERIFY_RADIUS_M } from "@/lib/photo-verification";
 import { isUnavailable } from "@/lib/supply-db";
 
-const EMPTY: VerifiedPhotosSummary = { photoIds: [], photoUrls: [], count: 0, latestCapturedAt: null };
+const EMPTY: VerifiedPhotosSummary = {
+  photoIds: [],
+  photoUrls: [],
+  count: 0,
+  latestCapturedAt: null,
+};
 
 /**
  * Verified (on-site camera) photos of a published listing. Use `photoUrls` /
@@ -22,11 +27,21 @@ export function useVerifiedPhotos(listingId: string): VerifiedPhotosSummary & { 
 }
 
 /** Small honest badge: "N photos taken on-site via Nestly camera". Renders nothing when there are none. */
-export function VerifiedPhotosBadge({ listingId, className = "" }: { listingId: string; className?: string }) {
+export function VerifiedPhotosBadge({
+  listingId,
+  className = "",
+}: {
+  listingId: string;
+  className?: string;
+}) {
   const { count, latestCapturedAt } = useVerifiedPhotos(listingId);
   if (count === 0) return null;
   const when = latestCapturedAt
-    ? new Date(latestCapturedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+    ? new Date(latestCapturedAt).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
     : null;
   return (
     <Popover>

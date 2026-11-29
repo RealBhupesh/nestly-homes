@@ -54,7 +54,9 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp")({
         }
 
         try {
-          const summary = await wa.processInbound(payload as Parameters<typeof wa.processInbound>[0]);
+          const summary = await wa.processInbound(
+            payload as Parameters<typeof wa.processInbound>[0],
+          );
           return json({ ok: true, ...summary });
         } catch (err) {
           // Still 200: Meta retries non-2xx aggressively, and every message is

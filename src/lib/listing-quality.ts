@@ -160,13 +160,7 @@ export function scoreListing(
     signals.ownerVerified ? 1 : 0,
     "Verify your identity to get the Verified owner badge.",
   );
-  add(
-    "video",
-    "Video tour",
-    10,
-    signals.hasVideo ? 1 : 0,
-    "Upload a 60-second walkthrough video.",
-  );
+  add("video", "Video tour", 10, signals.hasVideo ? 1 : 0, "Upload a 60-second walkthrough video.");
   add(
     "verified_photos",
     "On-site camera photos",

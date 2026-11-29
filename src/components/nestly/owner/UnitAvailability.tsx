@@ -22,17 +22,24 @@ export function UnitAvailability({ listingId }: { listingId: string }) {
   });
 
   if (isLoading) {
-    return <div className="h-28 animate-pulse rounded-2xl border border-border/60 bg-card" aria-hidden />;
+    return (
+      <div className="h-28 animate-pulse rounded-2xl border border-border/60 bg-card" aria-hidden />
+    );
   }
   if (isError || !data || isUnavailable(data)) return null;
   const d = data as UnitAvailabilityData;
   if (d.units.length === 0) return null;
 
   return (
-    <section aria-labelledby="unit-availability-h" className="rounded-2xl border border-border/60 bg-card p-5">
+    <section
+      aria-labelledby="unit-availability-h"
+      className="rounded-2xl border border-border/60 bg-card p-5"
+    >
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-ink/50">Rooms & beds</p>
+          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-ink/50">
+            Rooms & beds
+          </p>
           <h2 id="unit-availability-h" className="mt-1 text-lg font-medium text-ink">
             {d.bedsAvailable > 0
               ? `${d.bedsAvailable} bed${d.bedsAvailable === 1 ? "" : "s"} available`
@@ -41,7 +48,8 @@ export function UnitAvailability({ listingId }: { listingId: string }) {
         </div>
         {d.fromRent != null && (
           <p className="text-[13px] text-ink/70">
-            from <span className="tabular text-[17px] font-medium text-ink">{inr(d.fromRent)}</span>/bed
+            from <span className="tabular text-[17px] font-medium text-ink">{inr(d.fromRent)}</span>
+            /bed
           </p>
         )}
       </div>
@@ -57,7 +65,9 @@ export function UnitAvailability({ listingId }: { listingId: string }) {
               {SHARING_LABEL[s.sharing]}
             </span>
             <span className="text-right text-[12px] text-ink/60">
-              <span className={s.bedsAvailable > 0 ? "font-medium text-emerald-700" : "text-ink/45"}>
+              <span
+                className={s.bedsAvailable > 0 ? "font-medium text-emerald-700" : "text-ink/45"}
+              >
                 {s.bedsAvailable > 0 ? `${s.bedsAvailable} free` : "Full"}
               </span>
               <span className="block tabular text-ink/70">{inr(s.fromRent)}/bed</span>
@@ -72,7 +82,10 @@ export function UnitAvailability({ listingId }: { listingId: string }) {
         </summary>
         <ul className="mt-2 divide-y divide-border/60">
           {d.units.map((u) => (
-            <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-[12.5px]">
+            <li
+              key={u.id}
+              className="flex flex-wrap items-center justify-between gap-2 py-2 text-[12.5px]"
+            >
               <span className="text-ink">
                 {u.label}
                 <span className="ml-2 text-ink/50">{SHARING_LABEL[u.sharing]}</span>
@@ -98,7 +111,9 @@ export function UnitAvailability({ listingId }: { listingId: string }) {
           ))}
         </ul>
       </details>
-      <p className="mt-3 text-[11px] text-ink/45">Availability is updated by the owner. Confirm before visiting.</p>
+      <p className="mt-3 text-[11px] text-ink/45">
+        Availability is updated by the owner. Confirm before visiting.
+      </p>
     </section>
   );
 }

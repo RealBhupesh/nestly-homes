@@ -150,9 +150,7 @@ export async function findUserIdByPhone(db: SupabaseClient, from: string): Promi
   for (let page = 1; page <= 5; page++) {
     const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) return null;
-    const hit = data.users.find(
-      (u) => u.phone && u.phone_confirmed_at && digits(u.phone) === d,
-    );
+    const hit = data.users.find((u) => u.phone && u.phone_confirmed_at && digits(u.phone) === d);
     if (hit) return hit.id;
     if (data.users.length < 1000) break;
   }
@@ -171,7 +169,11 @@ async function attachPhoto(
   const path = `${userId}/${listingId}/wa-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const up = await db.storage
     .from(PHOTO_BUCKET)
-    .upload(path, media.bytes, { contentType: media.mime, cacheControl: "31536000", upsert: false });
+    .upload(path, media.bytes, {
+      contentType: media.mime,
+      cacheControl: "31536000",
+      upsert: false,
+    });
   if (up.error) {
     console.error("[whatsapp] photo upload failed:", up.error.message);
     return false;
@@ -208,7 +210,10 @@ async function createDraftFromText(
 ): Promise<string | null> {
   const { extractDraft } = await import("@/lib/listing-import.server");
   const { draft } = await extractDraft(text);
-  const row = draftToListingRow({ ...draft, contact_phone: draft.contact_phone ?? `+${digits(from)}` }, userId);
+  const row = draftToListingRow(
+    { ...draft, contact_phone: draft.contact_phone ?? `+${digits(from)}` },
+    userId,
+  );
   const { data, error } = await db.from("listings").insert(row).select("id").single();
   if (error || !data) {
     console.error("[whatsapp] draft insert failed:", error?.message);

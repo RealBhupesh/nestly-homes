@@ -56,8 +56,12 @@ describe("scoreListing", () => {
   });
 
   it("treats a 0 deposit as set but null as missing", () => {
-    expect(scoreListing({ ...perfect, deposit_amount: 0 }, 5).nudges.some((n) => n.id === "deposit")).toBe(false);
-    expect(scoreListing({ ...perfect, deposit_amount: null }, 5).nudges.some((n) => n.id === "deposit")).toBe(true);
+    expect(
+      scoreListing({ ...perfect, deposit_amount: 0 }, 5).nudges.some((n) => n.id === "deposit"),
+    ).toBe(false);
+    expect(
+      scoreListing({ ...perfect, deposit_amount: null }, 5).nudges.some((n) => n.id === "deposit"),
+    ).toBe(true);
   });
 
   it("emits an insight when views don't convert", () => {

@@ -41,7 +41,12 @@ interface Props {
  * within 300 m of the listing pin, within the last 30 days, and uploaded
  * right away. Copy is deliberately modest: "Taken on-site via Nestly camera".
  */
-export function VerifiedPhotoCapture({ listingId, hasPin, uploadCapturedPhoto, onVerified }: Props) {
+export function VerifiedPhotoCapture({
+  listingId,
+  hasPin,
+  uploadCapturedPhoto,
+  onVerified,
+}: Props) {
   const [open, setOpen] = useState(false);
   return (
     <div className="rounded-xl border border-black/10 bg-white p-4">
@@ -67,7 +72,9 @@ export function VerifiedPhotoCapture({ listingId, hasPin, uploadCapturedPhoto, o
         </button>
       </div>
       {!hasPin && (
-        <p className="mt-2 text-[11.5px] text-amber-700">Pin the property on the map (Location step) first.</p>
+        <p className="mt-2 text-[11.5px] text-amber-700">
+          Pin the property on the map (Location step) first.
+        </p>
       )}
       {open && (
         <CaptureDialog
@@ -137,7 +144,11 @@ function CaptureDialog({
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1920 },
+            height: { ideal: 1440 },
+          },
           audio: false,
         });
         if (cancelled) {
@@ -174,7 +185,8 @@ function CaptureDialog({
       const key = Math.random().toString(36).slice(2);
       const preview = URL.createObjectURL(blob);
       setShots((s) => [{ key, preview, status: "uploading" }, ...s]);
-      const set = (p: Partial<Shot>) => setShots((s) => s.map((x) => (x.key === key ? { ...x, ...p } : x)));
+      const set = (p: Partial<Shot>) =>
+        setShots((s) => s.map((x) => (x.key === key ? { ...x, ...p } : x)));
       try {
         const photo = await uploadCapturedPhoto(blob);
         if (!photo) return set({ status: "error", reason: "Upload failed" });
@@ -210,8 +222,13 @@ function CaptureDialog({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.drawImage(video, 0, 0, width, height);
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", WEBP_QUALITY));
-    const out = blob && blob.type === "image/webp" ? blob : await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+    const blob = await new Promise<Blob | null>((r) =>
+      canvas.toBlob(r, "image/webp", WEBP_QUALITY),
+    );
+    const out =
+      blob && blob.type === "image/webp"
+        ? blob
+        : await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
     if (out) await process(out, capturedAt, "camera");
   }
 
@@ -238,8 +255,8 @@ function CaptureDialog({
         <DialogHeader>
           <DialogTitle>Take verified photos</DialogTitle>
           <DialogDescription>
-            Stand inside or right outside the property. Each photo is checked against your pin
-            ({VERIFY_RADIUS_M} m) and must be uploaded right away; labels apply for photos taken in
+            Stand inside or right outside the property. Each photo is checked against your pin (
+            {VERIFY_RADIUS_M} m) and must be uploaded right away; labels apply for photos taken in
             the last {VERIFY_MAX_AGE_DAYS} days.
           </DialogDescription>
         </DialogHeader>
@@ -316,7 +333,10 @@ function CaptureDialog({
         {shots.length > 0 && (
           <ul className="grid grid-cols-3 gap-2">
             {shots.map((s) => (
-              <li key={s.key} className="relative overflow-hidden rounded-lg border border-black/10">
+              <li
+                key={s.key}
+                className="relative overflow-hidden rounded-lg border border-black/10"
+              >
                 <img src={s.preview} alt="Captured" className="aspect-square w-full object-cover" />
                 <div className="absolute inset-x-0 bottom-0 bg-black/65 px-1.5 py-1 text-[10.5px] text-white">
                   {s.status === "uploading" && (

@@ -10,7 +10,13 @@ import { isUnavailable } from "@/lib/supply-db";
  * Renders nothing when there's no video. (No captions: owner walkthroughs
  * are usually silent/ambient.)
  */
-export function VideoTour({ listingId, className = "" }: { listingId: string; className?: string }) {
+export function VideoTour({
+  listingId,
+  className = "",
+}: {
+  listingId: string;
+  className?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -53,7 +59,9 @@ export function VideoTour({ listingId, className = "" }: { listingId: string; cl
         <>
           <div className="flex items-baseline justify-between">
             <h2 className="text-lg font-medium text-ink">Video tour</h2>
-            <span className="text-[12px] text-ink/50">{Math.round(video.durationS)} s walkthrough</span>
+            <span className="text-[12px] text-ink/50">
+              {Math.round(video.durationS)} s walkthrough
+            </span>
           </div>
           <div className="mt-3 overflow-hidden rounded-2xl border border-border/60 bg-black">
             {playing ? (

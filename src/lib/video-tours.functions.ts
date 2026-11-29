@@ -35,9 +35,14 @@ interface VideoRow {
   created_at: string;
 }
 
-async function sign(db: Awaited<ReturnType<typeof adminDb>>, row: VideoRow): Promise<ListingVideo | null> {
+async function sign(
+  db: Awaited<ReturnType<typeof adminDb>>,
+  row: VideoRow,
+): Promise<ListingVideo | null> {
   const paths = [row.path, ...(row.poster_path ? [row.poster_path] : [])];
-  const { data, error } = await db.storage.from(VIDEO_BUCKET).createSignedUrls(paths, SIGNED_SECONDS);
+  const { data, error } = await db.storage
+    .from(VIDEO_BUCKET)
+    .createSignedUrls(paths, SIGNED_SECONDS);
   if (error || !data?.[0]?.signedUrl) return null;
   return {
     listingId: row.listing_id,
@@ -69,7 +74,11 @@ export const getListingVideo = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => z.object({ listingId: z.string().uuid() }).parse(input))
   .handler(async ({ data }): Promise<ListingVideo | null | Unavailable> => {
     const db = await adminDb();
-    const { data: l } = await db.from("listings").select("status").eq("id", data.listingId).maybeSingle();
+    const { data: l } = await db
+      .from("listings")
+      .select("status")
+      .eq("id", data.listingId)
+      .maybeSingle();
     if (!l || (l as { status: string }).status !== "published") return null;
     const row = await loadRow(db, data.listingId).catch(() => null);
     if (!row || "unavailable" in row) return row;
@@ -96,7 +105,10 @@ export const saveListingVideo = createServerFn({ method: "POST" })
         listingId: z.string().uuid(),
         path: z.string().min(10).max(300),
         posterPath: z.string().min(10).max(300).nullable(),
-        durationS: z.number().positive().max(VIDEO_MAX_SECONDS + 1),
+        durationS: z
+          .number()
+          .positive()
+          .max(VIDEO_MAX_SECONDS + 1),
         sizeBytes: z.number().int().positive().max(VIDEO_MAX_BYTES),
         mimeType: z.enum(VIDEO_MIME_TYPES),
       })
@@ -114,7 +126,9 @@ export const saveListingVideo = createServerFn({ method: "POST" })
     }
     // Make sure the object really exists and respects the size cap.
     const fileName = data.path.slice(prefix.length);
-    const listed = await db.storage.from(VIDEO_BUCKET).list(prefix.slice(0, -1), { search: fileName });
+    const listed = await db.storage
+      .from(VIDEO_BUCKET)
+      .list(prefix.slice(0, -1), { search: fileName });
     const obj = listed.data?.find((o) => o.name === fileName);
     if (!obj) throw new Error("Upload not found — please try again.");
     const size = Number((obj.metadata as { size?: number } | null)?.size ?? 0);

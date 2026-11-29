@@ -139,9 +139,10 @@ const AMOUNT = String.raw`(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?\s*(?:k|thousa
 function findAmountNear(text: string, keyword: string): number | null {
   const after = new RegExp(String.raw`\b(?:${keyword})\b[^\d₹\n]{0,20}${AMOUNT}`, "i").exec(text);
   if (after) return parseAmount(after[1]);
-  const before = new RegExp(String.raw`${AMOUNT}\s*(?:/-)?\s*(?:per month|pm|/month|/mo)?\s*(?:${keyword})\b`, "i").exec(
-    text,
-  );
+  const before = new RegExp(
+    String.raw`${AMOUNT}\s*(?:/-)?\s*(?:per month|pm|/month|/mo)?\s*(?:${keyword})\b`,
+    "i",
+  ).exec(text);
   if (before) return parseAmount(before[1]);
   return null;
 }
@@ -157,11 +158,11 @@ function toIsoDate(d: Date): string {
 export function parseAvailableFrom(text: string, now = new Date()): string | null {
   const t = text.toLowerCase();
   if (/\b(immediate(ly)?|ready to move|available now)\b/.test(t)) return toIsoDate(now);
-  const ctx = /(available|availability|from|move[- ]in|possession)[^\n]{0,40}/i.exec(text)?.[0] ?? "";
+  const ctx =
+    /(available|availability|from|move[- ]in|possession)[^\n]{0,40}/i.exec(text)?.[0] ?? "";
   if (!ctx) return null;
   // 1st Dec / 1 December / Dec 1
-  const dm =
-    /(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})/i.exec(ctx) ?? null;
+  const dm = /(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})/i.exec(ctx) ?? null;
   const md = /([a-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?\b/i.exec(ctx) ?? null;
   let day: number | null = null;
   let month: number | null = null;
@@ -189,7 +190,8 @@ export function parseAvailableFrom(text: string, now = new Date()): string | nul
   if (day == null || month == null || day < 1 || day > 31 || month < 0 || month > 11) return null;
   let d = new Date(now.getFullYear(), month, day);
   // A date more than ~2 months in the past most likely means next year.
-  if (d.getTime() < now.getTime() - 60 * 86_400_000) d = new Date(now.getFullYear() + 1, month, day);
+  if (d.getTime() < now.getTime() - 60 * 86_400_000)
+    d = new Date(now.getFullYear() + 1, month, day);
   return d.getMonth() === month ? toIsoDate(d) : null;
 }
 
@@ -198,7 +200,9 @@ function findLocality(text: string): string | null {
     const re = new RegExp(String.raw`\b${loc.replace(/ /g, String.raw`\s+`)}\b`, "i");
     if (re.test(text)) return loc === "Kalyani" ? "Kalyani Nagar" : loc;
   }
-  const near = /\b(?:in|at|near|location[:\s-]*)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)/.exec(text);
+  const near = /\b(?:in|at|near|location[:\s-]*)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)/.exec(
+    text,
+  );
   return near ? near[1] : null;
 }
 
@@ -213,7 +217,8 @@ export function parseListingMessage(input: string, now = new Date()): ImportedDr
   const text = input.slice(0, MAX_IMPORT_CHARS);
   const lower = text.toLowerCase();
 
-  const isSale = /\b(for sale|sale|sell|selling|resale)\b/.test(lower) && !/\bfor rent\b/.test(lower);
+  const isSale =
+    /\b(for sale|sale|sell|selling|resale)\b/.test(lower) && !/\bfor rent\b/.test(lower);
   const mode: "rent" | "sale" = isSale ? "sale" : "rent";
 
   let property_type: DraftPropertyType = "apartment";
@@ -230,7 +235,9 @@ export function parseListingMessage(input: string, now = new Date()): ImportedDr
   }
 
   const bathMatch = /(\d)\s*(?:bath(?:room)?s?|washrooms?|toilets?)\b/i.exec(text);
-  const bathrooms = bathMatch ? Math.min(20, Number(bathMatch[1])) : Math.max(1, Math.min(bedrooms, 3));
+  const bathrooms = bathMatch
+    ? Math.min(20, Number(bathMatch[1]))
+    : Math.max(1, Math.min(bedrooms, 3));
 
   let furnishing: DraftFurnishing = "unfurnished";
   if (/\bsemi[\s-]?furnished\b/i.test(text)) furnishing = "semi";
@@ -243,9 +250,10 @@ export function parseListingMessage(input: string, now = new Date()): ImportedDr
   let price_amount =
     findAmountNear(text, mode === "sale" ? "price|asking|cost|expected" : "rent|rental|price") ?? 0;
   if (!price_amount) {
-    const any = new RegExp(String.raw`(?:₹|rs\.?|inr)\s*(\d[\d,]*(?:\.\d+)?\s*(?:k|lakhs?|lac|l|cr)?)`, "i").exec(
-      text,
-    );
+    const any = new RegExp(
+      String.raw`(?:₹|rs\.?|inr)\s*(\d[\d,]*(?:\.\d+)?\s*(?:k|lakhs?|lac|l|cr)?)`,
+      "i",
+    ).exec(text);
     if (any) price_amount = parseAmount(any[1]) ?? 0;
   }
   let deposit_amount = findAmountNear(text, "deposit|security deposit|advance");
@@ -271,7 +279,8 @@ export function parseListingMessage(input: string, now = new Date()): ImportedDr
           : property_type === "house"
             ? "House"
             : `${bedrooms}BHK`;
-  const furnLabel = furnishing === "furnished" ? "Furnished " : furnishing === "semi" ? "Semi-furnished " : "";
+  const furnLabel =
+    furnishing === "furnished" ? "Furnished " : furnishing === "semi" ? "Semi-furnished " : "";
   const title = `${furnLabel}${typeLabel}${locality ? ` in ${locality}` : ""}`.slice(0, 120);
 
   return {
@@ -284,7 +293,8 @@ export function parseListingMessage(input: string, now = new Date()): ImportedDr
     bathrooms,
     area_sqft,
     price_amount: Math.max(0, Math.min(1_000_000_000, price_amount)),
-    deposit_amount: deposit_amount != null ? Math.max(0, Math.min(1_000_000_000, deposit_amount)) : null,
+    deposit_amount:
+      deposit_amount != null ? Math.max(0, Math.min(1_000_000_000, deposit_amount)) : null,
     locality,
     address_line: locality,
     city,
@@ -295,7 +305,10 @@ export function parseListingMessage(input: string, now = new Date()): ImportedDr
 }
 
 /** Clamp/validate model output, falling back to the regex parse field-by-field. */
-export function sanitizeAiDraft(raw: Record<string, unknown>, fallback: ImportedDraft): ImportedDraft {
+export function sanitizeAiDraft(
+  raw: Record<string, unknown>,
+  fallback: ImportedDraft,
+): ImportedDraft {
   const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
   const int = (v: unknown, lo: number, hi: number): number | null => {
     const n = typeof v === "string" ? parseAmount(v) : Math.round(Number(v));

@@ -51,7 +51,9 @@ export const recordPhotoVerification = createServerFn({ method: "POST" })
     async ({
       data,
       context,
-    }): Promise<{ verified: boolean; reason: string | null; distanceM: number | null } | Unavailable> => {
+    }): Promise<
+      { verified: boolean; reason: string | null; distanceM: number | null } | Unavailable
+    > => {
       const { enforceRateLimit } = await import("@/lib/rate-limit");
       await enforceRateLimit(`photo-verify:${context.userId}`, 120, 3600);
       const db = await adminDb();
@@ -107,7 +109,12 @@ export interface VerifiedPhotosSummary {
   latestCapturedAt: string | null;
 }
 
-const EMPTY: VerifiedPhotosSummary = { photoIds: [], photoUrls: [], count: 0, latestCapturedAt: null };
+const EMPTY: VerifiedPhotosSummary = {
+  photoIds: [],
+  photoUrls: [],
+  count: 0,
+  latestCapturedAt: null,
+};
 
 async function verifiedFor(
   listingId: string,
@@ -126,11 +133,14 @@ async function verifiedFor(
     return EMPTY;
   }
   // Re-check against the CURRENT pin, so moving the pin later voids old badges.
-  const rows = ((data ?? []) as { photo_id: string; captured_at: string; lat: number; lng: number }[]).filter(
+  const rows = (
+    (data ?? []) as { photo_id: string; captured_at: string; lat: number; lng: number }[]
+  ).filter(
     (r) =>
       typeof coords.lat === "number" &&
       typeof coords.lng === "number" &&
-      distanceMeters({ lat: coords.lat, lng: coords.lng }, { lat: r.lat, lng: r.lng }) <= VERIFY_RADIUS_M,
+      distanceMeters({ lat: coords.lat, lng: coords.lng }, { lat: r.lat, lng: r.lng }) <=
+        VERIFY_RADIUS_M,
   );
   let photoUrls: string[] = [];
   if (rows.length) {
@@ -161,7 +171,11 @@ export const getVerifiedPhotos = createServerFn({ method: "GET" })
       .select("status, latitude, longitude")
       .eq("id", data.listingId)
       .maybeSingle();
-    const listing = l as { status: string; latitude: number | null; longitude: number | null } | null;
+    const listing = l as {
+      status: string;
+      latitude: number | null;
+      longitude: number | null;
+    } | null;
     if (!listing || listing.status !== "published") return EMPTY;
     return verifiedFor(data.listingId, { lat: listing.latitude, lng: listing.longitude });
   });
@@ -175,7 +189,9 @@ export const getMyPhotoVerifications = createServerFn({ method: "GET" })
     await assertListingOwner(db, data.listingId, context.userId);
     const { data: rows, error } = await db
       .from("listing_photo_verifications")
-      .select("photo_id, listing_id, captured_at, lat, lng, accuracy_m, distance_m, capture_method, verified, reason")
+      .select(
+        "photo_id, listing_id, captured_at, lat, lng, accuracy_m, distance_m, capture_method, verified, reason",
+      )
       .eq("listing_id", data.listingId);
     if (error) {
       if (isMissingRelation(error)) return UNAVAILABLE;

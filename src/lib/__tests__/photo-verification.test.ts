@@ -4,8 +4,16 @@ import { distanceMeters, evaluatePhotoVerification } from "@/lib/photo-verificat
 const now = new Date("2026-11-28T12:00:00Z");
 const listing = { lat: 18.5204, lng: 73.8567 };
 
-function capture(overrides: Partial<{ lat: number; lng: number; accuracy: number; capturedAt: string }> = {}) {
-  return { lat: 18.5205, lng: 73.8568, accuracy: 20, capturedAt: "2026-11-28T11:55:00Z", ...overrides };
+function capture(
+  overrides: Partial<{ lat: number; lng: number; accuracy: number; capturedAt: string }> = {},
+) {
+  return {
+    lat: 18.5205,
+    lng: 73.8568,
+    accuracy: 20,
+    capturedAt: "2026-11-28T11:55:00Z",
+    ...overrides,
+  };
 }
 
 describe("distanceMeters", () => {

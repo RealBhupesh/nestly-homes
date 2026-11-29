@@ -43,6 +43,12 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { ListingQualityCard } from "./owner/ListingQualityCard";
+import { UnitsManager } from "./owner/UnitsManager";
+import { VideoTourManager } from "./owner/VideoTourManager";
+import { VerifiedPhotoCapture } from "./owner/VerifiedPhotoCapture";
+import { NeedsDraft } from "./owner/NeedsDraft";
+import { getOwnerQualitySignals } from "@/lib/listing-quality.functions";
 
 const SIGNED_URL_YEARS = 60 * 60 * 24 * 365 * 10; // 10 years
 
@@ -113,6 +119,34 @@ export function ListingForm({ userId, listingId, initial, initialPhotos = [] }: 
   const [autosavedAt, setAutosavedAt] = useState<number | null>(null);
   const [restoredAt, setRestoredAt] = useState<number | null>(null);
   const hydratedRef = useRef(false);
+  const fetchSignals = useServerFn(getOwnerQualitySignals);
+  const [quality, setQuality] = useState<{
+    ownerVerified: boolean;
+    hasVideo: boolean;
+    verifiedPhotos: number;
+    units: number;
+  }>({ ownerVerified: false, hasVideo: false, verifiedPhotos: 0, units: 0 });
+
+  // Server-side quality signals (verified owner, video, on-site photos, rooms).
+  useEffect(() => {
+    let alive = true;
+    fetchSignals({ data: { listingIds: listingId ? [listingId] : [] } })
+      .then((res) => {
+        if (!alive) return;
+        const l = listingId ? res.byListing[listingId] : undefined;
+        setQuality({
+          ownerVerified: res.ownerVerified,
+          hasVideo: l?.hasVideo ?? false,
+          verifiedPhotos: l?.verifiedPhotos ?? 0,
+          units: l?.units ?? 0,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listingId]);
 
   // Restore autosaved draft on mount
   useEffect(() => {
@@ -225,43 +259,7 @@ export function ListingForm({ userId, listingId, initial, initialPhotos = [] }: 
       const uploadOne = async (file: File, index: number): Promise<ExistingPhoto | null> => {
         // Downscale + re-encode to WebP (strips EXIF/GPS). Falls back to the original.
         const blob = await prepareImageForUpload(file);
-        const contentType = blob.type || file.type;
-        const check = checkImageFile({ name: file.name, type: contentType, size: blob.size });
-        if (!check.ok) {
-          toast.error(check.reason);
-          return null;
-        }
-        const ext = extensionForMime(contentType);
-        const path = `${userId}/${id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-        const { error: upErr } = await supabase.storage
-          .from("listing-photos")
-          .upload(path, blob, { cacheControl: "31536000", upsert: false, contentType });
-        if (upErr) {
-          toast.error(`${file.name}: ${upErr.message}`);
-          return null;
-        }
-        const { data: signed } = await supabase.storage
-          .from("listing-photos")
-          .createSignedUrl(path, SIGNED_URL_YEARS);
-        const url = signed?.signedUrl ?? "";
-        const { data: row, error: dbErr } = await supabase
-          .from("listing_photos")
-          .insert({
-            listing_id: id,
-            owner_id: userId,
-            storage_path: path,
-            url,
-            position: nextPos + index,
-          })
-          .select("id, url, storage_path, position")
-          .single();
-        if (dbErr || !row) {
-          toast.error(dbErr?.message ?? "Save failed");
-          // Don't leave an orphaned object in storage.
-          await supabase.storage.from("listing-photos").remove([path]);
-          return null;
-        }
-        return row;
+        return uploadBlobAsPhoto(id, blob, file.name, file.type, nextPos + index);
       };
 
       const results = await mapWithConcurrency(accepted, UPLOAD_CONCURRENCY, (file, index) =>
@@ -285,6 +283,73 @@ export function ListingForm({ userId, listingId, initial, initialPhotos = [] }: 
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
     }
+  }
+
+  /** Upload an already-prepared image blob and register it as a listing photo. */
+  async function uploadBlobAsPhoto(
+    id: string,
+    blob: Blob,
+    name: string,
+    fallbackType: string,
+    position: number,
+  ): Promise<ExistingPhoto | null> {
+    const contentType = blob.type || fallbackType;
+    const check = checkImageFile({ name, type: contentType, size: blob.size });
+    if (!check.ok) {
+      toast.error(check.reason);
+      return null;
+    }
+    const ext = extensionForMime(contentType);
+    const path = `${userId}/${id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error: upErr } = await supabase.storage
+      .from("listing-photos")
+      .upload(path, blob, { cacheControl: "31536000", upsert: false, contentType });
+    if (upErr) {
+      toast.error(`${name}: ${upErr.message}`);
+      return null;
+    }
+    const { data: signed } = await supabase.storage
+      .from("listing-photos")
+      .createSignedUrl(path, SIGNED_URL_YEARS);
+    const url = signed?.signedUrl ?? "";
+    const { data: row, error: dbErr } = await supabase
+      .from("listing_photos")
+      .insert({ listing_id: id, owner_id: userId, storage_path: path, url, position })
+      .select("id, url, storage_path, position")
+      .single();
+    if (dbErr || !row) {
+      toast.error(dbErr?.message ?? "Save failed");
+      // Don't leave an orphaned object in storage.
+      await supabase.storage.from("listing-photos").remove([path]);
+      return null;
+    }
+    return row;
+  }
+
+  // Latest photo list for async callbacks (camera captures arrive one by one).
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  const coverRef = useRef(coverUrl);
+  coverRef.current = coverUrl;
+
+  /** Used by the verified-photo camera: append one captured image. */
+  async function uploadCapturedPhoto(blob: Blob): Promise<{ id: string; url: string } | null> {
+    if (!listingId) return null;
+    const row = await uploadBlobAsPhoto(
+      listingId,
+      blob,
+      "camera photo",
+      "image/webp",
+      photosRef.current.length,
+    );
+    if (!row) return null;
+    setPhotos((p) => [...p, row]);
+    if (!coverRef.current) {
+      coverRef.current = row.url;
+      setCoverUrl(row.url);
+      await supabase.from("listings").update({ cover_photo_url: row.url }).eq("id", listingId);
+    }
+    return { id: row.id, url: row.url };
   }
 
   async function removePhoto(p: ExistingPhoto) {
@@ -437,14 +502,29 @@ export function ListingForm({ userId, listingId, initial, initialPhotos = [] }: 
   };
   const completed = steps.filter((s) => stepDone(s.id)).length;
 
+  const qualityCard = (
+    <ListingQualityCard
+      listing={{ ...form, cover_photo_url: coverUrl }}
+      photosCount={photos.length}
+      units={{ count: quality.units }}
+      signals={{
+        ownerVerified: quality.ownerVerified,
+        hasVideo: quality.hasVideo,
+        verifiedPhotos: quality.verifiedPhotos,
+      }}
+    />
+  );
+
   return (
     <div
       className="listing-form-v2 relative bg-[#fafaf7] text-[#111111]"
       style={{ fontFamily: "'Inter', ui-sans-serif, system-ui, sans-serif" }}
     >
       <div
-        className={`relative mx-auto grid max-w-[1080px] gap-0 transition-[grid-template-columns] duration-300 ease-out ${
-          railOpen ? "lg:grid-cols-[180px_minmax(0,1fr)]" : "lg:grid-cols-[0px_minmax(0,1fr)]"
+        className={`relative mx-auto grid max-w-[1080px] gap-0 transition-[grid-template-columns] duration-300 ease-out xl:max-w-[1380px] ${
+          railOpen
+            ? "lg:grid-cols-[180px_minmax(0,1fr)] xl:grid-cols-[180px_minmax(0,1fr)_300px]"
+            : "lg:grid-cols-[0px_minmax(0,1fr)] xl:grid-cols-[0px_minmax(0,1fr)_300px]"
         }`}
       >
         {/* Left rail — sidebar stepper */}
@@ -667,6 +747,13 @@ export function ListingForm({ userId, listingId, initial, initialPhotos = [] }: 
                   })}
                 </div>
               </Field>
+              {(form.property_type === "pg" || form.property_type === "room") && (
+                <UnitsManager
+                  listingId={listingId}
+                  ensureListing={ensureListing}
+                  onUnitsChange={(n) => setQuality((q) => ({ ...q, units: n }))}
+                />
+              )}
             </Section>
 
             <Section
@@ -1010,6 +1097,31 @@ export function ListingForm({ userId, listingId, initial, initialPhotos = [] }: 
                   </DndContext>
                 </>
               )}
+
+              <div className="border-t border-black/[0.08] pt-6">
+                <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.2em] text-black/45">
+                  On-site photos · builds trust
+                </p>
+                {listingId ? (
+                  <VerifiedPhotoCapture
+                    listingId={listingId}
+                    hasPin={form.latitude != null && form.longitude != null}
+                    uploadCapturedPhoto={uploadCapturedPhoto}
+                    onVerified={() =>
+                      setQuality((q) => ({ ...q, verifiedPhotos: q.verifiedPhotos + 1 }))
+                    }
+                  />
+                ) : (
+                  <NeedsDraft what="verified photos" ensureListing={ensureListing} />
+                )}
+              </div>
+
+              <VideoTourManager
+                userId={userId}
+                listingId={listingId}
+                ensureListing={ensureListing}
+                onChange={(has) => setQuality((q) => ({ ...q, hasVideo: has }))}
+              />
             </Section>
 
             <Section
@@ -1078,8 +1190,16 @@ export function ListingForm({ userId, listingId, initial, initialPhotos = [] }: 
             )}
           </div>
 
+          {/* Quality — inline below xl */}
+          <div className="xl:hidden">{qualityCard}</div>
+
           <div className="h-16 lg:h-0" />
         </div>
+
+        {/* Right sidebar — live quality score (xl+) */}
+        <aside className="hidden border-l border-black/[0.06] xl:block">
+          <div className="sticky top-6 px-5 py-14">{qualityCard}</div>
+        </aside>
       </div>
     </div>
   );

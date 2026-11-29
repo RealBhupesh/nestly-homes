@@ -133,7 +133,10 @@ export function UnitsManager({ listingId, ensureListing, onUnitsChange }: Props)
   }
 
   const totals = rows.reduce(
-    (a, r) => ({ beds: a.beds + r.beds_total, free: a.free + Math.min(r.beds_available, r.beds_total) }),
+    (a, r) => ({
+      beds: a.beds + r.beds_total,
+      free: a.free + Math.min(r.beds_available, r.beds_total),
+    }),
     { beds: 0, free: 0 },
   );
 
@@ -144,7 +147,9 @@ export function UnitsManager({ listingId, ensureListing, onUnitsChange }: Props)
           <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-black/45">
             Rooms & beds · recommended for PGs
           </p>
-          <h4 className="mt-1.5 text-[16px] font-medium leading-snug text-black">Bed availability</h4>
+          <h4 className="mt-1.5 text-[16px] font-medium leading-snug text-black">
+            Bed availability
+          </h4>
           <p className="mt-1 text-[12.5px] leading-relaxed text-black/55">
             List each room with its sharing type and free beds. Seekers see live availability and
             "from ₹X/bed" on your listing. Update beds as they fill up.
@@ -191,7 +196,10 @@ export function UnitsManager({ listingId, ensureListing, onUnitsChange }: Props)
             >
               <div className="grid gap-3 sm:grid-cols-[1.2fr_1fr]">
                 <div className="space-y-1">
-                  <Label htmlFor={`u-label-${r.key}`} className="text-[10.5px] uppercase tracking-[0.14em] text-black/50">
+                  <Label
+                    htmlFor={`u-label-${r.key}`}
+                    className="text-[10.5px] uppercase tracking-[0.14em] text-black/50"
+                  >
                     Room name
                   </Label>
                   <Input
@@ -202,7 +210,9 @@ export function UnitsManager({ listingId, ensureListing, onUnitsChange }: Props)
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-[10.5px] uppercase tracking-[0.14em] text-black/50">Sharing</Label>
+                  <Label className="text-[10.5px] uppercase tracking-[0.14em] text-black/50">
+                    Sharing
+                  </Label>
                   <Select
                     value={r.sharing}
                     onValueChange={(v) => {
@@ -236,7 +246,10 @@ export function UnitsManager({ listingId, ensureListing, onUnitsChange }: Props)
                   min={1}
                   max={12}
                   onChange={(n) =>
-                    patch(r.key, { beds_total: n ?? 1, beds_available: Math.min(r.beds_available, n ?? 1) })
+                    patch(r.key, {
+                      beds_total: n ?? 1,
+                      beds_available: Math.min(r.beds_available, n ?? 1),
+                    })
                   }
                 />
                 <NumField
@@ -264,7 +277,10 @@ export function UnitsManager({ listingId, ensureListing, onUnitsChange }: Props)
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
                 <label className="inline-flex items-center gap-2 text-[12.5px] text-black/70">
-                  <Switch checked={r.attached_bath} onCheckedChange={(v) => patch(r.key, { attached_bath: v })} />
+                  <Switch
+                    checked={r.attached_bath}
+                    onCheckedChange={(v) => patch(r.key, { attached_bath: v })}
+                  />
                   Attached bath
                 </label>
                 <label className="inline-flex items-center gap-2 text-[12.5px] text-black/70">
@@ -275,7 +291,11 @@ export function UnitsManager({ listingId, ensureListing, onUnitsChange }: Props)
                   <IconBtn label="Move up" onClick={() => move(i, -1)} disabled={i === 0}>
                     <ArrowUp className="h-3.5 w-3.5" />
                   </IconBtn>
-                  <IconBtn label="Move down" onClick={() => move(i, 1)} disabled={i === rows.length - 1}>
+                  <IconBtn
+                    label="Move down"
+                    onClick={() => move(i, 1)}
+                    disabled={i === rows.length - 1}
+                  >
                     <ArrowDown className="h-3.5 w-3.5" />
                   </IconBtn>
                   <IconBtn
@@ -356,7 +376,9 @@ function NumField({
         min={min}
         max={max}
         value={value ?? ""}
-        onChange={(e) => onChange(e.target.value === "" ? null : Math.max(min ?? 0, Number(e.target.value)))}
+        onChange={(e) =>
+          onChange(e.target.value === "" ? null : Math.max(min ?? 0, Number(e.target.value)))
+        }
       />
     </div>
   );

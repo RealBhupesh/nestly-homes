@@ -43,15 +43,19 @@ function ReferralsPage() {
     <div className="space-y-8">
       <header className="border-b border-border/70 pb-8">
         <p className="text-[11px] tracking-wide text-ink/50">Listings / Referrals</p>
-        <h1 className="mt-2 text-3xl font-medium tracking-tight text-ink sm:text-4xl">Refer an owner</h1>
+        <h1 className="mt-2 text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+          Refer an owner
+        </h1>
         <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-ink/55">
-          Know someone renting out a flat or PG? Share your link. When {REFERRALS_PER_REWARD} owners you
-          invite publish their first listing, you get a {REFERRAL_BOOST_DAYS}-day featured boost on a
-          listing of your choice.
+          Know someone renting out a flat or PG? Share your link. When {REFERRALS_PER_REWARD} owners
+          you invite publish their first listing, you get a {REFERRAL_BOOST_DAYS}-day featured boost
+          on a listing of your choice.
         </p>
       </header>
 
-      {isLoading && <div className="h-48 animate-pulse rounded-3xl border border-border/60 bg-card" />}
+      {isLoading && (
+        <div className="h-48 animate-pulse rounded-3xl border border-border/60 bg-card" />
+      )}
       {isError && (
         <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-[13px] text-red-700">
           Couldn't load your referrals.{" "}
@@ -203,8 +207,8 @@ function Overview({ data }: { data: ReferralOverview }) {
             ) : (
               <div className="space-y-3">
                 <p className="flex items-center gap-1.5 text-[13px] font-medium text-ink">
-                  <Sparkles className="h-4 w-4 text-primary" /> You've earned a {REFERRAL_BOOST_DAYS}-day
-                  featured boost
+                  <Sparkles className="h-4 w-4 text-primary" /> You've earned a{" "}
+                  {REFERRAL_BOOST_DAYS}-day featured boost
                 </p>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Select value={listingId} onValueChange={setListingId}>
@@ -255,7 +259,10 @@ function Overview({ data }: { data: ReferralOverview }) {
                 const active = new Date(b.ends_at).getTime() > Date.now();
                 const title = data.listings.find((l) => l.id === b.listing_id)?.title ?? "Listing";
                 return (
-                  <li key={b.id} className="flex items-center justify-between gap-2 py-2 text-[12.5px]">
+                  <li
+                    key={b.id}
+                    className="flex items-center justify-between gap-2 py-2 text-[12.5px]"
+                  >
                     <span className="truncate text-ink">{title}</span>
                     <span className={active ? "text-emerald-700" : "text-ink/45"}>
                       {active ? "Active until " : "Ended "}
@@ -268,8 +275,8 @@ function Overview({ data }: { data: ReferralOverview }) {
           )}
         </div>
         <p className="text-[11.5px] leading-relaxed text-ink/45">
-          Self-referrals and duplicate accounts don't count. Nestly may withhold boosts from referrals
-          that look abusive.
+          Self-referrals and duplicate accounts don't count. Nestly may withhold boosts from
+          referrals that look abusive.
         </p>
       </section>
     </div>
