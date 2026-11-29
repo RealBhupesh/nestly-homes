@@ -25,6 +25,7 @@ import { ShareDialog } from "@/components/nestly/ShareDialog";
 import { fetchOwnerListingStats, type ListingStats } from "@/lib/listing-engagement";
 import { useServerFn } from "@tanstack/react-start";
 import { ListingQualityCard } from "@/components/nestly/owner/ListingQualityCard";
+import { BoostListingButton } from "@/components/money/BoostListingButton";
 import { getOwnerQualitySignals, type OwnerQualitySignals } from "@/lib/listing-quality.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
@@ -453,6 +454,11 @@ function ListingCard({
               </>
             )}
           </button>
+          <BoostListingButton
+            listingId={r.id}
+            status={r.status}
+            className="inline-flex items-center gap-1 rounded-full border border-border/70 px-2.5 py-1.5 text-[12px] font-medium text-ink/80 transition hover:border-ink/30 hover:text-ink"
+          />
           {r.status === "published" && (
             <button
               type="button"

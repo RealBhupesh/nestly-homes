@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { getIsAdmin } from "@/lib/admin.functions";
 import { useSignOut } from "@/hooks/use-auth";
+import { NotificationBell } from "@/components/nestly/NotificationBell";
 import {
   ShieldCheck,
   LayoutDashboard,
@@ -27,10 +28,12 @@ import {
   Menu,
   X,
   ArrowUpRight,
-  Bell,
   Sparkles,
   ChevronRight,
   Flag,
+  ShieldAlert,
+  Wrench,
+  CreditCard,
 } from "lucide-react";
 import {
   Command,
@@ -58,10 +61,13 @@ const NAV: NavItem[] = [
   { to: "/admin/listings", label: "Listings", icon: Building2, group: "Content" },
   { to: "/admin/photos", label: "Photos", icon: ImageIcon, group: "Content" },
   { to: "/admin/reviews", label: "Reviews", icon: Star, group: "Content" },
-  { to: "/admin/reports", label: "Reports", icon: Flag, group: "Content" },
+  { to: "/admin/reports", label: "Reports", icon: Flag, group: "Trust & safety" },
+  { to: "/admin/risk", label: "Risk flags", icon: ShieldAlert, group: "Trust & safety" },
   { to: "/admin/users", label: "Users", icon: Users, group: "Community" },
   { to: "/admin/verifications", label: "Verifications", icon: BadgeCheck, group: "Community" },
   { to: "/admin/searches", label: "Saved searches", icon: Bookmark, group: "Community" },
+  { to: "/admin/services", label: "Services", icon: Wrench, group: "Money" },
+  { to: "/admin/payments", label: "Payments", icon: CreditCard, group: "Money" },
   { to: "/admin/audit", label: "Audit log", icon: ScrollText, group: "Ops" },
   { to: "/admin/settings", label: "Settings", icon: Settings, group: "Ops" },
 ];
@@ -256,13 +262,7 @@ function AdminLayout() {
               >
                 <Sparkles className="h-3.5 w-3.5" /> View site
               </Link>
-              <button
-                className="relative grid h-9 w-9 place-items-center rounded-full border border-border/70 bg-card/70 text-ink/70 shadow-sm transition hover:border-ink/40 hover:text-ink"
-                aria-label="Notifications"
-              >
-                <Bell className="h-4 w-4" />
-                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-coral" />
-              </button>
+              <NotificationBell />
             </div>
           </header>
           <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10">

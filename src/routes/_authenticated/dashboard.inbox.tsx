@@ -4,6 +4,15 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { OfferPanel } from "@/components/nestly/OfferPanel";
 import { MessageRiskBanner } from "@/components/nestly/trust/MessageRiskBanner";
+import { SafetyTips } from "@/components/nestly/trust/SafetyTips";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { FileSignature, IndianRupee, MoreHorizontal } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -67,6 +76,46 @@ function SystemText({ body }: { body: string }) {
         ),
       )}
     </>
+  );
+}
+
+/** Overflow menu in the thread header: agreement + tenancy shortcuts. */
+function ThreadActions({
+  conversationId,
+  isOwnerSide,
+}: {
+  conversationId: string;
+  isOwnerSide: boolean;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label="Conversation actions"
+          className="shrink-0 rounded-full p-1.5 text-ink/60 transition hover:bg-muted hover:text-ink"
+        >
+          <MoreHorizontal className="h-4 w-4" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel className="text-[11px] font-medium uppercase tracking-[0.14em] text-ink/45">
+          Next steps
+        </DropdownMenuLabel>
+        <DropdownMenuItem asChild>
+          <Link to="/dashboard/agreements/new" search={{ conversationId }}>
+            <FileSignature className="mr-2 h-4 w-4" /> Draft agreement
+          </Link>
+        </DropdownMenuItem>
+        {isOwnerSide && (
+          <DropdownMenuItem asChild>
+            <Link to="/dashboard/rent" search={{ conversationId }}>
+              <IndianRupee className="mr-2 h-4 w-4" /> Create tenancy
+            </Link>
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -344,9 +393,11 @@ function InboxPage() {
                   {active.phone_revealed ? "Phone shared" : "Share phone"}
                 </button>
               )}
+              <ThreadActions conversationId={active.id} isOwnerSide={isOwnerSide} />
             </div>
 
             <div className="flex-1 space-y-3 overflow-y-auto bg-[color-mix(in_oklab,var(--cream)_65%,white)] p-4">
+              <SafetyTips variant="inbox" className="bg-card/70 px-3.5 py-2.5" />
               {messages.map((m) => {
                 const mine = m.sender_id === user.id;
                 if (m.offer_id) {

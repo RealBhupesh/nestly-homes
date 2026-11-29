@@ -2,9 +2,12 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
 import { useAuth } from "@/hooks/use-auth";
+import { NotificationBell } from "./NotificationBell";
+import { LanguageSwitcher, useT } from "@/lib/i18n";
 
 export function SiteHeader() {
   const { user, loading } = useAuth();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -54,19 +57,19 @@ export function SiteHeader() {
         </div>
 
         {/* Center: pill nav */}
-        <nav className="relative hidden md:block">
+        <nav className="relative hidden lg:block">
           <ul className="flex items-center gap-0.5">
             <NavPill to="/search" search={{ mode: "rent" }}>
-              Rent
+              {t("nav.rent")}
             </NavPill>
             <NavPill to="/search" search={{ mode: "sale" }}>
-              Buy
+              {t("nav.buy")}
             </NavPill>
+            <NavPill to="/neighborhoods">{t("nav.neighbourhoods")}</NavPill>
+            <NavPill to="/roommates">{t("nav.roommates")}</NavPill>
+            <NavPill to="/services">{t("nav.services")}</NavPill>
             <NavPill to={user ? "/dashboard/new" : "/auth"} live>
-              List a place
-            </NavPill>
-            <NavPill to="/" hash="how">
-              How it works
+              {t("nav.listPlace")}
             </NavPill>
           </ul>
         </nav>
@@ -78,23 +81,25 @@ export function SiteHeader() {
               to="/auth"
               className="hidden text-[12.5px] font-medium tracking-tight text-ink/60 transition hover:text-ink sm:inline-block"
             >
-              Log in
+              {t("nav.logIn")}
             </Link>
           )}
+          <LanguageSwitcher className="hidden sm:inline-flex" />
+          {user && <NotificationBell />}
           {user ? (
-            <CtaLink to="/dashboard" label="Dashboard" />
+            <CtaLink to="/dashboard" label={t("nav.dashboard")} />
           ) : (
-            <CtaLink to="/auth" label="Get started" />
+            <CtaLink to="/auth" label={t("nav.getStarted")} />
           )}
 
           {/* Mobile menu toggle */}
           <button
             type="button"
-            aria-label={open ? "Close menu" : "Open menu"}
+            aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
             aria-expanded={open}
             aria-controls="mobile-nav"
             onClick={() => setOpen((v) => !v)}
-            className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-ink/10 bg-background/80 text-ink transition hover:bg-background md:hidden"
+            className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-ink/10 bg-background/80 text-ink transition hover:bg-background lg:hidden"
           >
             <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4">
               {open ? (
@@ -120,10 +125,10 @@ export function SiteHeader() {
       {/* Mobile sheet */}
       <div
         id="mobile-nav"
-        className={`fixed inset-0 z-40 md:hidden ${open ? "pointer-events-auto" : "pointer-events-none"}`}
+        className={`fixed inset-0 z-40 lg:hidden ${open ? "pointer-events-auto" : "pointer-events-none"}`}
         role="dialog"
         aria-modal="true"
-        aria-label="Main menu"
+        aria-label={t("nav.mainMenu")}
       >
         {/* Scrim */}
         <button
@@ -142,11 +147,11 @@ export function SiteHeader() {
           {/* Header */}
           <div className="flex items-center justify-between border-b border-ink/[0.06] px-5 py-4">
             <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink/50">
-              Menu
+              {t("nav.menu")}
             </span>
             <button
               type="button"
-              aria-label="Close menu"
+              aria-label={t("nav.closeMenu")}
               onClick={() => setOpen(false)}
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink/10 text-ink transition hover:bg-ink/[0.04] active:scale-95"
             >
@@ -163,60 +168,82 @@ export function SiteHeader() {
 
           {/* Scrollable body */}
           <div className="flex-1 overflow-y-auto px-4 pb-6 pt-4">
-            <DrawerSection label="Browse" open={open} delay={60}>
+            <DrawerSection label={t("nav.browse")} open={open} delay={60}>
               <DrawerItem
                 to="/search"
                 search={{ mode: "rent" }}
                 icon="rent"
-                title="Rent"
-                subtitle="Rooms, PGs & flats to rent"
+                title={t("nav.rent")}
+                subtitle={t("nav.rentSub")}
               />
               <DrawerItem
                 to="/search"
                 search={{ mode: "sale" }}
                 icon="buy"
-                title="Buy"
-                subtitle="Homes for sale near you"
+                title={t("nav.buy")}
+                subtitle={t("nav.buySub")}
+              />
+              <DrawerItem
+                to="/neighborhoods"
+                icon="map"
+                title={t("nav.neighbourhoods")}
+                subtitle={t("nav.neighbourhoodsSub")}
+              />
+              <DrawerItem
+                to="/roommates"
+                icon="people"
+                title={t("nav.roommates")}
+                subtitle={t("nav.roommatesSub")}
+              />
+              <DrawerItem
+                to="/services"
+                icon="help"
+                title={t("nav.services")}
+                subtitle={t("nav.servicesSub")}
               />
             </DrawerSection>
 
-            <DrawerSection label="For owners" open={open} delay={140}>
+            <DrawerSection label={t("nav.forOwners")} open={open} delay={140}>
               <DrawerItem
                 to={user ? "/dashboard/new" : "/auth"}
                 icon="list"
-                title="List a place"
-                subtitle="Post in under 3 minutes"
+                title={t("nav.listPlace")}
+                subtitle={t("nav.listSub")}
                 accent
               />
             </DrawerSection>
 
-            <DrawerSection label="Account" open={open} delay={220}>
+            <DrawerSection label={t("nav.account")} open={open} delay={220}>
               {user ? (
                 <DrawerItem
                   to="/dashboard"
                   icon="dashboard"
-                  title="Dashboard"
-                  subtitle="Manage your listings"
+                  title={t("nav.dashboard")}
+                  subtitle={t("nav.dashboardSub")}
                 />
               ) : (
                 <DrawerItem
                   to="/auth"
                   icon="dashboard"
-                  title="Sign in"
-                  subtitle="Access your dashboard"
+                  title={t("nav.signIn")}
+                  subtitle={t("nav.signInSub")}
                 />
               )}
             </DrawerSection>
 
-            <DrawerSection label="Support" open={open} delay={300}>
+            <DrawerSection label={t("nav.support")} open={open} delay={300}>
               <DrawerItem
                 to="/"
                 hash="how"
                 icon="help"
-                title="Help"
-                subtitle="How Nestly works & FAQs"
+                title={t("nav.help")}
+                subtitle={t("nav.helpSub")}
               />
             </DrawerSection>
+
+            <div className="px-3 pt-2">
+              <LanguageSwitcher variant="pills" className="-ml-3" />
+            </div>
           </div>
 
           {/* Footer */}
@@ -226,7 +253,7 @@ export function SiteHeader() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-coral opacity-60" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-coral" />
               </span>
-              0% broker fees. Always.
+              {t("nav.noBrokerFees")}
             </div>
           </div>
         </aside>
@@ -338,7 +365,7 @@ function DrawerSection({
   );
 }
 
-type DrawerIcon = "rent" | "buy" | "list" | "dashboard" | "help";
+type DrawerIcon = "rent" | "buy" | "list" | "dashboard" | "help" | "map" | "people";
 
 function DrawerItem({
   to,
@@ -434,6 +461,21 @@ function DrawerGlyph({ name }: { name: DrawerIcon }) {
           <rect x="13" y="3" width="8" height="6" rx="1.5" {...stroke} />
           <rect x="13" y="11" width="8" height="10" rx="1.5" {...stroke} />
           <rect x="3" y="15" width="8" height="6" rx="1.5" {...stroke} />
+        </svg>
+      );
+    case "map":
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5">
+          <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z" {...stroke} />
+          <path d="M9 4v14M15 6v14" {...stroke} />
+        </svg>
+      );
+    case "people":
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5">
+          <circle cx="9" cy="8" r="3.2" {...stroke} />
+          <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" {...stroke} />
+          <path d="M16 4.5a3 3 0 0 1 0 6M21 20c0-2.8-1.8-5.1-4.3-5.8" {...stroke} />
         </svg>
       );
     case "help":

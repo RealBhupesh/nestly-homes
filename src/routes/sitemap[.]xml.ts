@@ -13,6 +13,8 @@ type SitemapEntry = {
 const STATIC_ENTRIES: SitemapEntry[] = [
   { path: "/", changefreq: "daily", priority: "1.0" },
   { path: "/search", changefreq: "hourly", priority: "0.9" },
+  { path: "/roommates", changefreq: "daily", priority: "0.6" },
+  { path: "/services", changefreq: "monthly", priority: "0.5" },
   { path: "/about", changefreq: "monthly", priority: "0.4" },
   { path: "/contact", changefreq: "monthly", priority: "0.4" },
   { path: "/terms", changefreq: "yearly", priority: "0.2" },

@@ -48,6 +48,7 @@ import { UnitsManager } from "./owner/UnitsManager";
 import { VideoTourManager } from "./owner/VideoTourManager";
 import { VerifiedPhotoCapture } from "./owner/VerifiedPhotoCapture";
 import { NeedsDraft } from "./owner/NeedsDraft";
+import { PriceSuggestion } from "./RentBenchmark";
 import { getOwnerQualitySignals } from "@/lib/listing-quality.functions";
 
 const SIGNED_URL_YEARS = 60 * 60 * 24 * 365 * 10; // 10 years
@@ -786,6 +787,17 @@ export function ListingForm({ userId, listingId, initial, initialPhotos = [] }: 
                   />
                 </Field>
               </div>
+              <PriceSuggestion
+                className="mt-4"
+                lat={form.latitude}
+                lng={form.longitude}
+                city={form.city}
+                propertyType={form.property_type}
+                beds={form.bedrooms}
+                mode={form.mode}
+                price={form.price_amount}
+                onPick={(p) => update("price_amount", p)}
+              />
               {form.mode === "rent" && (
                 <div className="mt-6 border-t border-black/[0.08] pt-6">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

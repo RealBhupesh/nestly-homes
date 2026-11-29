@@ -14,63 +14,127 @@ import {
   LogOut,
   Menu,
   X,
-  LifeBuoy,
   Sparkles,
   MessageSquare,
+  MessageCircle,
   CalendarDays,
   BadgeCheck,
   UserRound,
+  UserCheck,
+  Bell,
+  Gift,
+  IndianRupee,
+  Users,
+  UsersRound,
+  FileSignature,
 } from "lucide-react";
+import { NotificationBell } from "@/components/nestly/NotificationBell";
+import { useT, type TKey } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardLayout,
 });
 
-const NAV = [
+type NavItem = {
+  to:
+    | "/dashboard"
+    | "/dashboard/new"
+    | "/dashboard/import"
+    | "/dashboard/boost"
+    | "/dashboard/referrals"
+    | "/dashboard/verify"
+    | "/dashboard/inbox"
+    | "/dashboard/tours"
+    | "/dashboard/saved"
+    | "/dashboard/roommates"
+    | "/dashboard/groups"
+    | "/dashboard/rent"
+    | "/dashboard/agreements"
+    | "/dashboard/tenant-verification"
+    | "/dashboard/notifications"
+    | "/dashboard/account";
+  /** Existing i18n key when one exists; otherwise the plain English label is used. */
+  labelKey?: TKey;
+  label: string;
+  icon: typeof LayoutGrid;
+  badgeKey?: "inbox";
+};
+
+type NavGroup = { label: string; items: NavItem[] };
+
+const NAV_GROUPS: NavGroup[] = [
   {
-    to: "/dashboard",
     label: "Listings",
-    icon: LayoutGrid,
-    match: (p: string) => p === "/dashboard" || p === "/dashboard/",
+    items: [
+      {
+        to: "/dashboard",
+        labelKey: "dashboard.myListings",
+        label: "My listings",
+        icon: LayoutGrid,
+      },
+      { to: "/dashboard/new", labelKey: "dashboard.newListing", label: "New listing", icon: Plus },
+      { to: "/dashboard/import", label: "Import from WhatsApp", icon: MessageCircle },
+      { to: "/dashboard/boost", label: "Boost", icon: Sparkles },
+      { to: "/dashboard/referrals", label: "Refer owners", icon: Gift },
+      {
+        to: "/dashboard/verify",
+        labelKey: "dashboard.verification",
+        label: "Verification",
+        icon: BadgeCheck,
+      },
+    ],
   },
   {
-    to: "/dashboard/inbox",
-    label: "Inbox",
-    icon: MessageSquare,
-    match: (p: string) => p.includes("/dashboard/inbox"),
-    badgeKey: "inbox" as const,
+    label: "Renting",
+    items: [
+      {
+        to: "/dashboard/inbox",
+        labelKey: "dashboard.inbox",
+        label: "Inbox",
+        icon: MessageSquare,
+        badgeKey: "inbox",
+      },
+      { to: "/dashboard/tours", labelKey: "dashboard.tours", label: "Tours", icon: CalendarDays },
+      {
+        to: "/dashboard/saved",
+        labelKey: "dashboard.saved",
+        label: "Saved searches",
+        icon: Bookmark,
+      },
+      { to: "/dashboard/roommates", label: "Roommates", icon: Users },
+      { to: "/dashboard/groups", label: "Rent groups", icon: UsersRound },
+      { to: "/dashboard/rent", label: "Rent", icon: IndianRupee },
+      { to: "/dashboard/agreements", label: "Agreements", icon: FileSignature },
+      { to: "/dashboard/tenant-verification", label: "Tenant verification", icon: UserCheck },
+    ],
   },
   {
-    to: "/dashboard/tours",
-    label: "Tours",
-    icon: CalendarDays,
-    match: (p: string) => p.includes("/dashboard/tours"),
-  },
-  {
-    to: "/dashboard/saved",
-    label: "Saved searches",
-    icon: Bookmark,
-    match: (p: string) => p.includes("/dashboard/saved"),
-  },
-  {
-    to: "/dashboard/verify",
-    label: "Verification",
-    icon: BadgeCheck,
-    match: (p: string) => p.includes("/dashboard/verify"),
-  },
-  {
-    to: "/dashboard/new",
-    label: "New listing",
-    icon: Plus,
-    match: (p: string) => p.includes("/dashboard/new"),
-  },
-  {
-    to: "/dashboard/account",
     label: "Account",
-    icon: UserRound,
-    match: (p: string) => p.includes("/dashboard/account"),
+    items: [
+      {
+        to: "/dashboard/notifications",
+        labelKey: "dashboard.notifications",
+        label: "Notifications",
+        icon: Bell,
+      },
+      {
+        to: "/dashboard/account",
+        labelKey: "dashboard.account",
+        label: "Account",
+        icon: UserRound,
+      },
+    ],
   },
-] as const;
+];
+
+function isActive(to: NavItem["to"], pathname: string) {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  if (to === "/dashboard") {
+    // "My listings" also owns the per-listing edit pages (/dashboard/<id>/edit).
+    return p === "/dashboard" || /^\/dashboard\/[^/]+\/edit$/.test(p);
+  }
+  return p === to || p.startsWith(to + "/");
+}
 
 function DashboardLayout() {
   const signOut = useSignOut();
@@ -106,6 +170,14 @@ function DashboardLayout() {
     };
   }, [user?.id]);
   useEffect(() => setMobileOpen(false), [pathname]);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
 
   const displayName =
     (user?.user_metadata?.full_name as string | undefined) ||
@@ -176,13 +248,19 @@ function DashboardLayout() {
         {mobileOpen && (
           <div className="fixed inset-0 z-40 lg:hidden">
             <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-            <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-card">
+            <aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Dashboard menu"
+              className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-card shadow-2xl"
+            >
               <div className="flex h-16 items-center justify-between border-b border-border/60 px-5">
                 <Link to="/" className="text-[14px] font-semibold tracking-tight text-ink">
                   Nestly · Owner
                 </Link>
                 <button
                   onClick={() => setMobileOpen(false)}
+                  aria-label="Close menu"
                   className="rounded-full p-1.5 hover:bg-muted"
                 >
                   <X className="h-4 w-4" />
@@ -241,6 +319,7 @@ function DashboardLayout() {
                 Help
               </a>
               <span className="hidden h-4 w-px bg-border sm:inline-block" />
+              <NotificationBell />
               <Link
                 to="/dashboard/new"
                 aria-label="Post a place"
@@ -274,42 +353,49 @@ function SideNav({
   unread: number;
   onSelect: () => void;
 }) {
+  const t = useT();
   return (
-    <nav className="flex-1 overflow-y-auto px-3 py-4">
-      <p className="px-3 pb-2 text-[10px] font-medium uppercase tracking-[0.18em] text-ink/40">
-        Workspace
-      </p>
-      <ul className="space-y-1">
-        {NAV.map((n) => {
-          const active = n.match(pathname);
-          const showBadge = "badgeKey" in n && n.badgeKey === "inbox" && unread > 0;
-          return (
-            <li key={n.to}>
-              <Link
-                to={n.to}
-                onClick={onSelect}
-                className={`group flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition ${
-                  active
-                    ? "bg-ink text-cream shadow-tactile"
-                    : "text-ink/70 hover:bg-muted hover:text-ink"
-                }`}
-              >
-                <n.icon
-                  className={`h-4 w-4 ${active ? "text-cream" : "text-ink/50 group-hover:text-ink"}`}
-                />
-                <span className="flex-1">{n.label}</span>
-                {showBadge && (
-                  <span
-                    className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-bold ${active ? "bg-cream text-ink" : "bg-coral text-background"}`}
+    <nav aria-label="Dashboard" className="flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+      {NAV_GROUPS.map((g) => (
+        <div key={g.label} className="mb-4 last:mb-0">
+          <p className="px-3 pb-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-ink/40">
+            {g.label}
+          </p>
+          <ul className="space-y-0.5">
+            {g.items.map((n) => {
+              const active = isActive(n.to, pathname);
+              const showBadge = n.badgeKey === "inbox" && unread > 0;
+              const label = n.labelKey ? t(n.labelKey) : n.label;
+              return (
+                <li key={n.to}>
+                  <Link
+                    to={n.to}
+                    onClick={onSelect}
+                    aria-current={active ? "page" : undefined}
+                    className={`group flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition ${
+                      active
+                        ? "bg-ink text-cream shadow-tactile"
+                        : "text-ink/70 hover:bg-muted hover:text-ink"
+                    }`}
                   >
-                    {unread > 99 ? "99+" : unread}
-                  </span>
-                )}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+                    <n.icon
+                      className={`h-4 w-4 shrink-0 ${active ? "text-cream" : "text-ink/50 group-hover:text-ink"}`}
+                    />
+                    <span className="flex-1 truncate">{label}</span>
+                    {showBadge && (
+                      <span
+                        className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-bold ${active ? "bg-cream text-ink" : "bg-coral text-background"}`}
+                      >
+                        {unread > 99 ? "99+" : unread}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
     </nav>
   );
 }
