@@ -59,7 +59,7 @@ Public pages now show **only real published listings**. The 42 sample listings a
 - **Login checks happen in the browser.** Visiting a protected page while signed out triggers a harmless React hydration warning before redirecting to `/auth`.
 - **Saved searches** don't yet store the min-price, bedroom or place filters.
 - **Search page** is rendered in the browser; home and listing pages are server-rendered.
-- **Not started:** Phase 5 growth features (neighbourhood pages, benchmarking, offers, roommates, groups, Hindi/Marathi, payments).
+- **Phase 5 growth features** are now built (see the v2 section below).
 
 
 ---
