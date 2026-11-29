@@ -149,7 +149,10 @@ export const getTenancy = createServerFn({ method: "GET" })
     if (!t) throw new Error("Tenancy not found.");
     const role = roleOf(t, context.userId);
     if (!role) {
-      // Possibly an invited tenant who hasn't claimed it yet.
+      // Possibly an invited tenant who hasn't claimed it yet. Only reveal
+      // anything to the invited email address.
+      if (t.tenant_id || claimsEmail(context) !== t.tenant_email.toLowerCase())
+        throw new Error("Tenancy not found.");
       return {
         unavailable: false as const,
         claimable: true as const,
