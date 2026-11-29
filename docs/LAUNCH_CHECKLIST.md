@@ -60,3 +60,48 @@ Public pages now show **only real published listings**. The 42 sample listings a
 - **Saved searches** don't yet store the min-price, bedroom or place filters.
 - **Search page** is rendered in the browser; home and listing pages are server-rendered.
 - **Not started:** Phase 5 growth features (neighbourhood pages, benchmarking, offers, roommates, groups, Hindi/Marathi, payments).
+
+
+---
+
+# v2 features: extra setup
+
+## A. Apply the new migrations, in this order
+
+Apply them after `20261119120000_production_hardening.sql`. All are idempotent.
+
+1. `20261128120200_owner_supply.sql`: PG units, referrals, verified photos, video tours, WhatsApp inbox, `listing-videos` bucket
+2. `20261128120300_trust.sql`: risk flags and scam trigger, review ratings and replies, rental agreements, tenant verification
+3. `20261128120400_renter_tools.sql`: offers, video-tour columns, roommates, rent groups
+4. `20261128120500_money.sql`: payments, featured boosts, tenancies, rent payments, service requests
+5. `20261128120600_reach.sql`: notifications, notification prefs, push subscriptions
+
+Until each one is applied, its features show "coming soon" and the rest of the site works normally.
+
+Note: after `trust.sql`, review writes go only through server functions.
+
+## B. Optional integrations (each is inert until its env vars are set)
+
+| Feature | Env vars | Also needed |
+|---|---|---|
+| Razorpay boosts | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay account. Webhook URL: `/api/public/hooks/razorpay`. Confirm prices/GST in `src/lib/pricing.ts`. |
+| Web push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `VITE_VAPID_PUBLIC_KEY` | Generate keys: `npx web-push generate-vapid-keys` |
+| WhatsApp notifications + listing import | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_TEMPLATE_*` | Meta Business account, approved utility templates. Webhook: `/api/public/hooks/whatsapp` |
+| Routed commute times | `OSRM_URL` (+ `OSRM_PROFILE_*`) | Your own OSRM server. The public demo server is not for production. |
+| Service requests | `SERVICES_NOTIFY_EMAIL`, `SERVICE_*_URL` partner links | Partners (movers, cleaning, furniture). Deposit protection is a waitlist only. |
+| Crons | `CRON_SECRET` (already listed) | Daily: saved-search alerts, boost expiry, rent reminders (`vercel.json`) |
+
+## C. Human review before launch
+
+- **Hindi and Marathi translations** (`src/lib/i18n/hi.ts`, `mr.ts`): a native speaker should review them. Wave-1 feature screens, legal pages and listing content are English only.
+- **Neighbourhood descriptions and metro/campus coordinates** (`src/lib/cities.ts`): check them for accuracy.
+- **Leave & licence agreement template and stamp-duty estimate**: needs a lawyer's review.
+- **Tenant police-verification links**: confirm the current official portal URLs.
+- **Pricing, GST, and receipt wording**: needs a CA's review.
+
+## D. Known limits
+
+- **Video tours:** use public meet.jit.si rooms, with no lobby or password.
+- **Verified photos:** rely on device GPS and time, which can be spoofed. The wording is honest about this.
+- **Offer expiry:** happens lazily, when offers are viewed.
+- **Area pages:** load at most 4,000 listings per city into memory. Move this to SQL at scale.

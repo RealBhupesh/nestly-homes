@@ -54,7 +54,9 @@ export function VideoTour({
   return (
     <section ref={ref} aria-label="Video tour" className={className}>
       {!video ? (
-        <div className="aspect-video w-full animate-pulse rounded-2xl bg-muted" aria-hidden />
+        // Tiny sentinel only: most listings have no video, so a large skeleton
+        // here would flash and collapse (layout shift).
+        <div className="h-px w-full" aria-hidden />
       ) : (
         <>
           <div className="flex items-baseline justify-between">

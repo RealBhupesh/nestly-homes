@@ -1,17 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { formatDistanceToNow } from "date-fns";
 import { useEffect } from "react";
 import { clearCompare, removeCompare, retainCompare, useCompareIds } from "@/lib/compare-store";
 import { getListingsByIds } from "@/lib/public-listings.functions";
-import {
-  FURNISHING_LABEL,
-  PROPERTY_TYPE_ICON,
-  PROPERTY_TYPE_LABEL,
-  formatMoney,
-  type Listing,
-} from "@/lib/listings-data";
+import { PROPERTY_TYPE_ICON, formatMoney, type Listing } from "@/lib/listings-data";
+import { useI18n, useT } from "@/lib/i18n";
+import { formatRelative } from "@/lib/i18n/relative";
 
 export const Route = createFileRoute("/compare")({
   head: () => ({
@@ -35,6 +30,7 @@ export const Route = createFileRoute("/compare")({
 });
 
 function ComparePage() {
+  const t = useT();
   const ids = useCompareIds();
   const fetchByIds = useServerFn(getListingsByIds);
   const { data, isLoading, isError, isSuccess, refetch } = useQuery({
@@ -55,15 +51,12 @@ function ComparePage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
-              Side by side
+              {t("compare.eyebrow")}
             </p>
             <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">
-              Compare homes
+              {t("compare.title")}
             </h1>
-            <p className="mt-2 max-w-xl text-sm text-ink/60">
-              Line up the details that matter — price, space, amenities and location — then pick the
-              one that clicks.
-            </p>
+            <p className="mt-2 max-w-xl text-sm text-ink/60">{t("compare.subtitle")}</p>
           </div>
           {items.length > 0 && (
             <button
@@ -71,7 +64,7 @@ function ComparePage() {
               onClick={clearCompare}
               className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-ink/70 transition hover:text-ink"
             >
-              Clear all
+              {t("actions.clearAll")}
             </button>
           )}
         </div>
@@ -85,15 +78,15 @@ function ComparePage() {
         ) : isError ? (
           <div className="mt-12 rounded-3xl border border-dashed border-border bg-card p-10 text-center">
             <h2 className="font-display text-xl font-semibold text-ink">
-              Couldn't load your shortlist
+              {t("compare.loadFailed")}
             </h2>
-            <p className="mt-2 text-sm text-ink/60">Check your connection and try again.</p>
+            <p className="mt-2 text-sm text-ink/60">{t("errors.checkConnection")}</p>
             <button
               type="button"
               onClick={() => refetch()}
               className="mt-5 inline-flex rounded-full bg-ink px-5 py-2 text-sm font-semibold text-cream"
             >
-              Retry
+              {t("actions.retry")}
             </button>
           </div>
         ) : items.length === 0 ? (
@@ -107,6 +100,7 @@ function ComparePage() {
 }
 
 function EmptyCompare() {
+  const t = useT();
   return (
     <div className="mt-12 rounded-3xl border border-dashed border-border bg-card p-12 text-center">
       <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-muted text-ink/60">
@@ -125,22 +119,23 @@ function EmptyCompare() {
           <path d="M20 17H4" />
         </svg>
       </div>
-      <h2 className="mt-5 font-display text-2xl font-semibold text-ink">Nothing to compare yet</h2>
-      <p className="mt-2 text-sm text-ink/60">
-        Tap the compare icon on any listing to add it here. You can compare up to four at once.
-      </p>
+      <h2 className="mt-5 font-display text-2xl font-semibold text-ink">
+        {t("compare.emptyTitle")}
+      </h2>
+      <p className="mt-2 text-sm text-ink/60">{t("compare.emptyBody")}</p>
       <Link
         to="/search"
         search={{ mode: "rent" } as never}
         className="mt-6 inline-flex rounded-full bg-ink px-5 py-2 text-sm font-semibold text-cream shadow-tactile transition hover:-translate-y-0.5 hover:shadow-lift"
       >
-        Browse homes
+        {t("home.browseHomes")}
       </Link>
     </div>
   );
 }
 
 function CompareGrid({ items }: { items: Listing[] }) {
+  const { t, locale } = useI18n();
   // Union of amenities across all items — so each row is meaningful.
   const amenityKeys = Array.from(new Set(items.flatMap((l) => l.amenities))).sort();
 
@@ -157,7 +152,7 @@ function CompareGrid({ items }: { items: Listing[] }) {
             <button
               type="button"
               onClick={() => removeCompare(l.id)}
-              aria-label={`Remove ${l.title}`}
+              aria-label={t("compare.remove", { title: l.title })}
               className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-ink/90 text-cream shadow-tactile transition hover:scale-110"
             >
               ×
@@ -187,20 +182,20 @@ function CompareGrid({ items }: { items: Listing[] }) {
           </div>
         ))}
 
-        <Row label="Price">
+        <Row label={t("listing.price")}>
           {items.map((l) => (
             <Cell key={`p-${l.id}`}>
               <div className="tabular font-display text-lg font-bold text-ink">
                 {formatMoney(l.price)}
               </div>
               <div className="text-[10px] font-medium uppercase tracking-wide text-ink/50">
-                {l.listingType === "rent" ? "per month" : "sale price"}
+                {l.listingType === "rent" ? t("units.perMonthLong") : t("compare.salePrice")}
               </div>
             </Cell>
           ))}
         </Row>
 
-        <Row label="Deposit">
+        <Row label={t("listing.deposit")}>
           {items.map((l) => (
             <Cell key={`d-${l.id}`}>
               <span className="tabular text-sm text-ink">
@@ -210,66 +205,66 @@ function CompareGrid({ items }: { items: Listing[] }) {
           ))}
         </Row>
 
-        <Row label="Type">
+        <Row label={t("search.propertyType")}>
           {items.map((l) => (
             <Cell key={`t-${l.id}`}>
-              <span className="text-sm text-ink">{PROPERTY_TYPE_LABEL[l.propertyType]}</span>
+              <span className="text-sm text-ink">{t(`propertyType.${l.propertyType}`)}</span>
             </Cell>
           ))}
         </Row>
 
-        <Row label="Beds · Baths">
+        <Row label={t("compare.bedsBaths")}>
           {items.map((l) => (
             <Cell key={`b-${l.id}`}>
               <span className="tabular text-sm text-ink">
-                {l.beds} bed · {l.baths} bath
+                {t("common.beds", { count: l.beds })} · {t("common.baths", { count: l.baths })}
               </span>
             </Cell>
           ))}
         </Row>
 
-        <Row label="Area">
+        <Row label={t("listing.area")}>
           {items.map((l) => (
             <Cell key={`a-${l.id}`}>
               <span className="tabular text-sm text-ink">
-                {l.areaSqft ? `${l.areaSqft} sqft` : "—"}
+                {l.areaSqft ? `${l.areaSqft} ${t("units.sqft")}` : "—"}
               </span>
             </Cell>
           ))}
         </Row>
 
-        <Row label="Furnishing">
+        <Row label={t("search.furnishing")}>
           {items.map((l) => (
             <Cell key={`f-${l.id}`}>
-              <span className="text-sm text-ink">{FURNISHING_LABEL[l.furnished]}</span>
+              <span className="text-sm text-ink">{t(`furnishing.${l.furnished}`)}</span>
             </Cell>
           ))}
         </Row>
 
-        <Row label="Location">
+        <Row label={t("listing.location")}>
           {items.map((l) => (
             <Cell key={`loc-${l.id}`}>
               <span className="text-sm text-ink">
                 {l.neighborhood !== l.city ? `${l.neighborhood}, ${l.city}` : l.city}
               </span>
               {l.landmark && (
-                <div className="mt-0.5 text-[11px] text-ink/50">Near {l.landmark}</div>
+                <div className="mt-0.5 text-[11px] text-ink/50">
+                  {t("footer.nearPlace", { place: l.landmark })}
+                </div>
               )}
             </Cell>
           ))}
         </Row>
 
-        <Row label="Posted">
+        <Row label={t("compare.posted")}>
           {items.map((l) => (
             <Cell key={`pd-${l.id}`}>
-              <span className="text-sm text-ink">
-                {formatDistanceToNow(new Date(l.postedAt), { addSuffix: true })}
-              </span>
+              <span className="text-sm text-ink">{formatRelative(l.postedAt, locale)}</span>
             </Cell>
           ))}
         </Row>
 
-        <Row label="Owner">
+        <Row label={t("listing.owner")}>
           {items.map((l) => (
             <Cell key={`o-${l.id}`}>
               <div className="flex items-center gap-1.5 text-sm text-ink">
@@ -279,7 +274,7 @@ function CompareGrid({ items }: { items: Listing[] }) {
                     <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="currentColor">
                       <path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
                     </svg>
-                    Verified
+                    {t("common.verified")}
                   </span>
                 )}
               </div>
@@ -290,7 +285,7 @@ function CompareGrid({ items }: { items: Listing[] }) {
         {amenityKeys.length > 0 && (
           <>
             <div className="col-span-full bg-card px-4 pb-2 pt-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink/50">
-              Amenities
+              {t("listing.amenities")}
             </div>
             {amenityKeys.map((amenity) => (
               <Row key={amenity} label={amenity}>
@@ -318,7 +313,7 @@ function CompareGrid({ items }: { items: Listing[] }) {
                 params={{ id: l.id }}
                 className="inline-flex rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-cream shadow-tactile transition hover:-translate-y-0.5 hover:shadow-lift"
               >
-                View listing
+                {t("compare.viewListing")}
               </Link>
             </Cell>
           ))}
