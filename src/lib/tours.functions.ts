@@ -289,33 +289,31 @@ export const bookTour = createServerFn({ method: "POST" })
     return booking;
   });
 
+// A left embed reads only visible slot times under the same user session,
+// keeping bookings for proposed times and slots hidden by RLS in the result.
+const BOOKING_SLOT_TIMES =
+  "scheduled_slot:tour_slots!tour_bookings_slot_id_fkey(starts_at, ends_at)";
+type BookingWithEmbeddedSlot = TourBookingRow & {
+  scheduled_slot: Pick<TourSlotRow, "starts_at" | "ends_at"> | null;
+};
+
 export const listMyBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const data = await selectWithFallback<TourBookingRow[] | null>(
+    const data = await selectWithFallback<BookingWithEmbeddedSlot[] | null>(
       (cols) =>
         context.supabase
           .from("tour_bookings")
           .select(cols)
           .order("created_at", { ascending: false })
           .limit(200),
-      BOOKING_COLS_EXT,
-      BOOKING_COLS,
+      `${BOOKING_COLS_EXT}, ${BOOKING_SLOT_TIMES}`,
+      `${BOOKING_COLS}, ${BOOKING_SLOT_TIMES}`,
     );
-    const rows = data ?? [];
-    const slotIds = rows.map((r) => r.slot_id).filter(Boolean) as string[];
-    const times = new Map<string, { starts_at: string; ends_at: string }>();
-    if (slotIds.length) {
-      const { data: slots } = await context.supabase
-        .from("tour_slots")
-        .select("id, starts_at, ends_at")
-        .in("id", slotIds);
-      for (const s of slots ?? []) times.set(s.id, { starts_at: s.starts_at, ends_at: s.ends_at });
-    }
-    return rows.map((r) => ({
-      ...r,
-      slot_starts_at: r.slot_id ? (times.get(r.slot_id)?.starts_at ?? null) : null,
-      slot_ends_at: r.slot_id ? (times.get(r.slot_id)?.ends_at ?? null) : null,
+    return (data ?? []).map(({ scheduled_slot, ...booking }) => ({
+      ...booking,
+      slot_starts_at: scheduled_slot?.starts_at ?? null,
+      slot_ends_at: scheduled_slot?.ends_at ?? null,
     }));
   });
 
