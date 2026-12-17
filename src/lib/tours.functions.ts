@@ -319,9 +319,12 @@ export const listMyBookings = createServerFn({ method: "GET" })
 
 export type TourBookingWithTime = Awaited<ReturnType<typeof listMyBookings>>[number];
 
+const bookingStatus = z.enum(["requested", "confirmed", "declined", "cancelled", "completed"]);
 const statusSchema = z.object({
   bookingId: uuid,
-  status: z.enum(["requested", "confirmed", "declined", "cancelled", "completed"]),
+  status: bookingStatus,
+  // Older clients may omit this. They still get a guarded server-side write.
+  expectedStatus: bookingStatus.optional(),
 });
 
 export const setBookingStatus = createServerFn({ method: "POST" })
@@ -342,13 +345,27 @@ export const setBookingStatus = createServerFn({ method: "POST" })
     if (data.status === "requested") throw new Error("A booking can't be moved back to requested.");
     // Seekers may only cancel; only the owner can confirm/decline/complete.
     if (!isOwner && data.status !== "cancelled") throw new Error("Only the owner can change this.");
-    if (b.status === data.status) return { ok: true };
+    if (b.status === data.status) return { ok: true, meetingUrl: b.meeting_url ?? null } as const;
+    if (data.expectedStatus && data.expectedStatus !== b.status)
+      return { ok: false, reason: "stale" } as const;
 
-    const { error } = await context.supabase
+    // Even if the dashboard was current, another participant may update the
+    // booking between the read above and this write. Confirm the write happened
+    // before producing any notification.
+    const { data: updated, error } = await context.supabase
       .from("tour_bookings")
       .update({ status: data.status })
-      .eq("id", data.bookingId);
+      .eq("id", data.bookingId)
+      .eq("status", b.status)
+      .eq("updated_at", b.updated_at)
+      .select("id")
+      .maybeSingle();
     if (error) throw new Error(error.message);
+    if (!updated) {
+      // Cached older clients assume any successful response changed the booking.
+      if (!data.expectedStatus) throw new Error("This tour changed. Refresh before trying again.");
+      return { ok: false, reason: "stale" } as const;
+    }
 
     // Video tours get a unique Jitsi Meet room on confirmation.
     let meetingUrl: string | null = b.meeting_url ?? null;
@@ -389,5 +406,5 @@ export const setBookingStatus = createServerFn({ method: "POST" })
       });
       await notify.notifyTourEvent({ event: data.status, booking: info, actorId: context.userId });
     }
-    return { ok: true, meetingUrl };
+    return { ok: true, meetingUrl } as const;
   });

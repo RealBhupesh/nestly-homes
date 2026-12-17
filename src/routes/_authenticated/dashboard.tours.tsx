@@ -138,10 +138,18 @@ function ToursPage() {
   );
   const titleFor = (id: string) => listings.find((l) => l.id === id)?.title ?? "Listing";
 
-  async function act(id: string, status: "confirmed" | "declined" | "completed" | "cancelled") {
+  async function act(
+    { id, status: expectedStatus }: Pick<TourBookingWithTime, "id" | "status">,
+    status: "confirmed" | "declined" | "completed" | "cancelled",
+  ) {
     setBusyId(id);
     try {
-      const res = await changeStatus({ data: { bookingId: id, status } });
+      const res = await changeStatus({ data: { bookingId: id, status, expectedStatus } });
+      if (!res.ok) {
+        toast.error("This tour changed. Review its current status before trying again.");
+        await refresh();
+        return;
+      }
       setBookings((prev) =>
         prev.map((b) =>
           b.id === id ? { ...b, status, meeting_url: res.meetingUrl ?? b.meeting_url } : b,
@@ -292,7 +300,7 @@ function ToursPage() {
                           <button
                             type="button"
                             disabled={busyId === b.id}
-                            onClick={() => act(b.id, "confirmed")}
+                            onClick={() => act(b, "confirmed")}
                             className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[12.5px] font-semibold text-background hover:brightness-110 disabled:opacity-60"
                           >
                             <Check className="h-3.5 w-3.5" /> Confirm
@@ -300,7 +308,7 @@ function ToursPage() {
                           <button
                             type="button"
                             disabled={busyId === b.id}
-                            onClick={() => act(b.id, "declined")}
+                            onClick={() => act(b, "declined")}
                             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink/12 px-3.5 text-[12.5px] font-medium text-ink hover:bg-ink/[0.04] disabled:opacity-60"
                           >
                             <X className="h-3.5 w-3.5" /> Decline
@@ -320,7 +328,7 @@ function ToursPage() {
                           <button
                             type="button"
                             disabled={busyId === b.id}
-                            onClick={() => act(b.id, "completed")}
+                            onClick={() => act(b, "completed")}
                             className="inline-flex h-9 items-center rounded-full border border-ink/12 px-3.5 text-[12.5px] font-medium text-ink hover:bg-ink/[0.04]"
                           >
                             Mark visited
@@ -379,7 +387,7 @@ function ToursPage() {
                         <button
                           type="button"
                           disabled={busyId === b.id}
-                          onClick={() => act(b.id, "cancelled")}
+                          onClick={() => act(b, "cancelled")}
                           className="h-9 rounded-full border border-ink/12 px-3.5 text-[12.5px] font-medium text-ink hover:bg-ink/[0.04]"
                         >
                           Cancel

@@ -18,6 +18,7 @@ vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth:
 
 import {
   listMyBookings,
+  setBookingStatus,
   type TourBookingRow,
   type TourBookingWithTime,
 } from "@/lib/tours.functions";
@@ -151,5 +152,115 @@ describe("dashboard tour booking reads", () => {
     const fb = fixture({ fail: true });
     await expect(fb.read()).rejects.toThrow("Synthetic request rejected");
     expect(fb.requests).toHaveLength(1);
+  });
+});
+
+const notification = vi.hoisted(() => ({
+  postBookingMessage: vi.fn(async (_payload: unknown) => undefined),
+  notifyTourEvent: vi.fn(async (_payload: unknown) => undefined),
+  tourMessageBody: vi.fn(() => "Synthetic tour notification"),
+}));
+vi.mock("@/lib/notify.server", () => notification);
+
+function statusFixture({
+  alreadyCancelled = false,
+  cancelBeforePatch = false,
+  userId = OWNER,
+} = {}) {
+  vi.clearAllMocks();
+  let stored: TourBookingRow = {
+    ...SAMPLE,
+    id: "55555555-5555-4555-8555-555555555555",
+    slot_id: null,
+    proposed_at: PROPOSED,
+    status: alreadyCancelled ? "cancelled" : "requested",
+  };
+  const requests: { method: string; query: URLSearchParams }[] = [];
+  const supabase = createClient<Database>("https://fixture.invalid", "synthetic-key", {
+    auth: { persistSession: false, detectSessionInUrl: false, autoRefreshToken: false },
+    global: {
+      fetch: async (input, init) => {
+        const url = new URL(String(input));
+        if (url.pathname !== "/rest/v1/tour_bookings") throw new Error("Unexpected fixture path");
+        const method = init?.method ?? "";
+        requests.push({ method, query: url.searchParams });
+        if (method === "GET") return Response.json(stored);
+        if (method !== "PATCH") throw new Error("Unexpected fixture method");
+        if (cancelBeforePatch)
+          stored = { ...stored, status: "cancelled", updated_at: "2030-08-02T03:30:00Z" };
+
+        const expectedStatus = url.searchParams.get("status");
+        const expectedUpdate = url.searchParams.get("updated_at");
+        const matches =
+          (!expectedStatus || expectedStatus === `eq.${stored.status}`) &&
+          (!expectedUpdate || expectedUpdate === `eq.${stored.updated_at}`);
+        const patch = JSON.parse(String(init?.body)) as Pick<TourBookingRow, "status">;
+        if (matches) stored = { ...stored, status: patch.status };
+        if (!url.searchParams.has("select")) return new Response(null, { status: 204 });
+        return Response.json(matches ? [{ id: stored.id }] : []);
+      },
+    },
+  });
+  const handler = setBookingStatus as unknown as (args: {
+    context: { supabase: SupabaseClient<Database>; userId: string };
+    data: {
+      bookingId: string;
+      status: "confirmed" | "cancelled";
+      expectedStatus?: TourBookingRow["status"];
+    };
+  }) => Promise<{ ok: boolean }>;
+  return {
+    change: (status: "confirmed" | "cancelled", expectedStatus?: TourBookingRow["status"]) =>
+      handler({
+        context: { supabase, userId },
+        data: { bookingId: stored.id, status, expectedStatus },
+      }),
+    requests,
+    status: () => stored.status,
+  };
+}
+
+describe("tour status races", () => {
+  it("does not confirm a booking that a renter cancelled after the owner read it", async () => {
+    const fb = statusFixture({ cancelBeforePatch: true });
+    expect(await fb.change("confirmed", "requested")).toEqual({ ok: false, reason: "stale" });
+    expect(fb.status()).toBe("cancelled");
+    expect(fb.requests.map((request) => request.method)).toEqual(["GET", "PATCH"]);
+    expect(fb.requests[1].query.get("status")).toBe("eq.requested");
+    expect(fb.requests[1].query.get("updated_at")).toBe(`eq.${SAMPLE.updated_at}`);
+    expect(notification.postBookingMessage).not.toHaveBeenCalled();
+    expect(notification.notifyTourEvent).not.toHaveBeenCalled();
+  });
+
+  it("does not write if the owner dashboard has not seen the cancellation", async () => {
+    const fb = statusFixture({ alreadyCancelled: true });
+    expect(await fb.change("confirmed", "requested")).toEqual({ ok: false, reason: "stale" });
+    expect(fb.status()).toBe("cancelled");
+    expect(fb.requests.map((request) => request.method)).toEqual(["GET"]);
+    expect(notification.notifyTourEvent).not.toHaveBeenCalled();
+  });
+
+  it("rejects stale writes from older dashboards that do not check a conflict result", async () => {
+    const fb = statusFixture({ cancelBeforePatch: true });
+    await expect(fb.change("confirmed")).rejects.toThrow("This tour changed");
+    expect(fb.status()).toBe("cancelled");
+    expect(notification.notifyTourEvent).not.toHaveBeenCalled();
+  });
+
+  it("confirms an unchanged request and acknowledges a retry without notifying twice", async () => {
+    const fb = statusFixture();
+    expect(await fb.change("confirmed", "requested")).toEqual({ ok: true, meetingUrl: null });
+    expect(await fb.change("confirmed", "requested")).toEqual({ ok: true, meetingUrl: null });
+    expect(fb.status()).toBe("confirmed");
+    expect(fb.requests.map((request) => request.method)).toEqual(["GET", "PATCH", "GET"]);
+    expect(notification.postBookingMessage).toHaveBeenCalledTimes(1);
+    expect(notification.notifyTourEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("still permits a renter to cancel their unchanged request", async () => {
+    const fb = statusFixture({ userId: SEEKER });
+    expect(await fb.change("cancelled", "requested")).toEqual({ ok: true, meetingUrl: null });
+    expect(fb.status()).toBe("cancelled");
+    expect(notification.notifyTourEvent).toHaveBeenCalledTimes(1);
   });
 });
