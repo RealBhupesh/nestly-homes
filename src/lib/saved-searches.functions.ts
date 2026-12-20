@@ -2,14 +2,27 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+const num = z.number().finite().optional();
 const paramsSchema = z.object({
-  mode: z.string().optional(),
-  q: z.string().optional(),
-  type: z.string().optional(),
-  max: z.number().optional(),
-  furn: z.string().optional(),
-  sort: z.string().optional(),
-  view: z.string().optional(),
+  mode: z.string().max(20).optional(),
+  q: z.string().max(200).optional(),
+  type: z.string().max(100).optional(),
+  min: num,
+  max: num,
+  beds: num,
+  furn: z.string().max(30).optional(),
+  sort: z.string().max(30).optional(),
+  view: z.string().max(10).optional(),
+  // Place pin + radius (search page "near a place" mode).
+  lat: num,
+  lng: num,
+  zoom: num,
+  radius: num,
+  label: z.string().max(200).optional(),
+  // Commute filter.
+  dest: z.string().max(200).optional(),
+  cmode: z.string().max(20).optional(),
+  cmax: num,
 });
 
 export type SavedSearchParams = z.infer<typeof paramsSchema>;

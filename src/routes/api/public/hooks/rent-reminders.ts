@@ -35,14 +35,20 @@ async function run(request: Request): Promise<Response> {
 
   const target = reminderTarget(new Date(), 3);
   const db = await getAdminDb();
-  const { data, error } = await db
-    .from("tenancies")
-    .select(
-      "id, tenant_email, tenant_name, landlord_name, property_address, rent, due_day, start_date, end_date, owner_upi_id, last_reminder_period",
-    )
-    .eq("status", "active")
-    .eq("due_day", target.day)
-    .limit(5000);
+  const { fetchAllRows } = await import("@/lib/db-paging");
+  const { data, error } = await fetchAllRows<Row>(
+    (from, to) =>
+      db
+        .from("tenancies")
+        .select(
+          "id, tenant_email, tenant_name, landlord_name, property_address, rent, due_day, start_date, end_date, owner_upi_id, last_reminder_period",
+        )
+        .eq("status", "active")
+        .eq("due_day", target.day)
+        .order("id", { ascending: true })
+        .range(from, to),
+    { label: "rent-reminders tenancies" },
+  );
   if (error) {
     if (isMissingRelation(error)) return jsonResponse({ ok: true, skipped: "tables missing" });
     console.error("[rent-reminders] query failed:", error.message);

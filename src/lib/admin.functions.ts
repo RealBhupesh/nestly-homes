@@ -79,7 +79,16 @@ export const getAdminOverview = createServerFn({ method: "GET" })
       .order("updated_at", { ascending: false })
       .limit(6);
 
-    const { data: byCity } = await supabaseAdmin.from("listings").select("city").limit(1000);
+    const { fetchAllRows } = await import("@/lib/db-paging");
+    const { data: byCity } = await fetchAllRows<{ city: string | null }>(
+      (from, to) =>
+        supabaseAdmin
+          .from("listings")
+          .select("city")
+          .order("id", { ascending: true })
+          .range(from, to),
+      { label: "admin city counts" },
+    );
     const cityCounts: Record<string, number> = {};
     for (const r of byCity ?? []) {
       const c = (r as any).city ?? "Unknown";
@@ -398,10 +407,16 @@ export const getAdminAnalytics = createServerFn({ method: "GET" })
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const { data: rows } = await supabaseAdmin
-      .from("listings")
-      .select("mode, property_type, city, price_amount, bedrooms, owner_id, status")
-      .limit(5000);
+    const { fetchAllRows } = await import("@/lib/db-paging");
+    const { data: rows } = await fetchAllRows<Record<string, unknown>>(
+      (from, to) =>
+        supabaseAdmin
+          .from("listings")
+          .select("mode, property_type, city, price_amount, bedrooms, owner_id, status")
+          .order("id", { ascending: true })
+          .range(from, to),
+      { label: "admin analytics" },
+    );
 
     const byMode: Record<
       string,

@@ -9,6 +9,7 @@
 //     HAVE boost history and no active window. Listings an admin featured by
 //     hand before boosts existed (no boost rows) are left untouched; to make an
 //     admin feature expire, give it an 'admin' boost row instead.
+import { chunk, fetchAllRows } from "@/lib/db-paging";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getBoostPlan } from "@/lib/pricing";
 import { isMissingRelation } from "@/lib/money-db";
@@ -169,61 +170,80 @@ export async function reconcileFeatured(
   db: SupabaseClient,
 ): Promise<{ unavailable?: true; featured: number; unfeatured: number; skipped: number }> {
   const nowIso = new Date().toISOString();
-  const active = await db
-    .from("featured_boosts")
-    .select("listing_id")
-    .gt("ends_at", nowIso)
-    .lte("starts_at", nowIso)
-    .limit(5000);
+  const active = await fetchAllRows<{ listing_id: string }>(
+    (from, to) =>
+      db
+        .from("featured_boosts")
+        .select("listing_id")
+        .gt("ends_at", nowIso)
+        .lte("starts_at", nowIso)
+        .order("id", { ascending: true })
+        .range(from, to),
+    { label: "active boosts" },
+  );
   if (active.error) {
     if (isMissingRelation(active.error))
       return { unavailable: true, featured: 0, unfeatured: 0, skipped: 0 };
     throw active.error;
   }
-  const activeIds = new Set(
-    (active.data ?? []).map((r) => (r as { listing_id: string }).listing_id),
-  );
+  const activeIds = new Set(active.data.map((r) => r.listing_id));
 
   let featured = 0;
   if (activeIds.size) {
-    const toFeature = await db
-      .from("listings")
-      .select("id")
-      .in("id", [...activeIds])
-      .eq("is_featured", false);
-    if (toFeature.error) throw toFeature.error;
-    const ids = (toFeature.data ?? []).map((r) => (r as { id: string }).id);
-    if (ids.length) {
-      const u = await db.from("listings").update({ is_featured: true }).in("id", ids);
-      if (u.error) throw u.error;
-      featured = ids.length;
+    // Chunk .in() lists so the request URL stays short.
+    for (const part of chunk([...activeIds], 200)) {
+      const toFeature = await db
+        .from("listings")
+        .select("id")
+        .in("id", part)
+        .eq("is_featured", false);
+      if (toFeature.error) throw toFeature.error;
+      const ids = (toFeature.data ?? []).map((r) => (r as { id: string }).id);
+      if (ids.length) {
+        const u = await db.from("listings").update({ is_featured: true }).in("id", ids);
+        if (u.error) throw u.error;
+        featured += ids.length;
+      }
     }
   }
 
-  const currentlyFeatured = await db
-    .from("listings")
-    .select("id")
-    .eq("is_featured", true)
-    .limit(5000);
+  const currentlyFeatured = await fetchAllRows<{ id: string }>(
+    (from, to) =>
+      db
+        .from("listings")
+        .select("id")
+        .eq("is_featured", true)
+        .order("id", { ascending: true })
+        .range(from, to),
+    { label: "featured listings" },
+  );
   if (currentlyFeatured.error) throw currentlyFeatured.error;
-  const candidates = (currentlyFeatured.data ?? [])
-    .map((r) => (r as { id: string }).id)
-    .filter((id) => !activeIds.has(id));
+  const candidates = currentlyFeatured.data.map((r) => r.id).filter((id) => !activeIds.has(id));
 
   let unfeatured = 0;
   let skipped = 0;
   if (candidates.length) {
-    const hist = await db.from("featured_boosts").select("listing_id").in("listing_id", candidates);
-    if (hist.error) throw hist.error;
-    const withHistory = new Set(
-      (hist.data ?? []).map((r) => (r as { listing_id: string }).listing_id),
-    );
+    const withHistory = new Set<string>();
+    for (const part of chunk(candidates, 200)) {
+      const hist = await fetchAllRows<{ listing_id: string }>(
+        (from, to) =>
+          db
+            .from("featured_boosts")
+            .select("listing_id")
+            .in("listing_id", part)
+            .order("id", { ascending: true })
+            .range(from, to),
+        { label: "boost history" },
+      );
+      if (hist.error) throw hist.error;
+      for (const r of hist.data) withHistory.add(r.listing_id);
+    }
     const expire = candidates.filter((id) => withHistory.has(id));
     skipped = candidates.length - expire.length;
-    if (expire.length) {
-      const u = await db.from("listings").update({ is_featured: false }).in("id", expire);
+    for (const part of chunk(expire, 200)) {
+      const u = await db.from("listings").update({ is_featured: false }).in("id", part);
       if (u.error) throw u.error;
-      unfeatured = expire.length;
+      unfeatured += part.length;
     }
   }
   return { featured, unfeatured, skipped };

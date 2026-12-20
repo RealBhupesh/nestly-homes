@@ -67,6 +67,7 @@ import { Route as ApiPublicHooksWhatsappRouteImport } from './routes/api/public/
 import { Route as ApiPublicHooksSavedSearchAlertsRouteImport } from './routes/api/public/hooks/saved-search-alerts'
 import { Route as ApiPublicHooksRentRemindersRouteImport } from './routes/api/public/hooks/rent-reminders'
 import { Route as ApiPublicHooksRazorpayRouteImport } from './routes/api/public/hooks/razorpay'
+import { Route as ApiPublicHooksOffersExpireRouteImport } from './routes/api/public/hooks/offers-expire'
 import { Route as ApiPublicHooksBoostsExpireRouteImport } from './routes/api/public/hooks/boosts-expire'
 import { Route as AuthenticatedReceiptRentTenancyIdRouteImport } from './routes/_authenticated/receipt.rent.$tenancyId'
 import { Route as AuthenticatedReceiptBoostPaymentIdRouteImport } from './routes/_authenticated/receipt.boost.$paymentId'
@@ -394,6 +395,12 @@ const ApiPublicHooksRazorpayRoute = ApiPublicHooksRazorpayRouteImport.update({
   path: '/api/public/hooks/razorpay',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksOffersExpireRoute =
+  ApiPublicHooksOffersExpireRouteImport.update({
+    id: '/api/public/hooks/offers-expire',
+    path: '/api/public/hooks/offers-expire',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksBoostsExpireRoute =
   ApiPublicHooksBoostsExpireRouteImport.update({
     id: '/api/public/hooks/boosts-expire',
@@ -508,6 +515,7 @@ export interface FileRoutesByFullPath {
   '/receipt/boost/$paymentId': typeof AuthenticatedReceiptBoostPaymentIdRoute
   '/receipt/rent/$tenancyId': typeof AuthenticatedReceiptRentTenancyIdRoute
   '/api/public/hooks/boosts-expire': typeof ApiPublicHooksBoostsExpireRoute
+  '/api/public/hooks/offers-expire': typeof ApiPublicHooksOffersExpireRoute
   '/api/public/hooks/razorpay': typeof ApiPublicHooksRazorpayRoute
   '/api/public/hooks/rent-reminders': typeof ApiPublicHooksRentRemindersRoute
   '/api/public/hooks/saved-search-alerts': typeof ApiPublicHooksSavedSearchAlertsRoute
@@ -574,6 +582,7 @@ export interface FileRoutesByTo {
   '/receipt/boost/$paymentId': typeof AuthenticatedReceiptBoostPaymentIdRoute
   '/receipt/rent/$tenancyId': typeof AuthenticatedReceiptRentTenancyIdRoute
   '/api/public/hooks/boosts-expire': typeof ApiPublicHooksBoostsExpireRoute
+  '/api/public/hooks/offers-expire': typeof ApiPublicHooksOffersExpireRoute
   '/api/public/hooks/razorpay': typeof ApiPublicHooksRazorpayRoute
   '/api/public/hooks/rent-reminders': typeof ApiPublicHooksRentRemindersRoute
   '/api/public/hooks/saved-search-alerts': typeof ApiPublicHooksSavedSearchAlertsRoute
@@ -644,6 +653,7 @@ export interface FileRoutesById {
   '/_authenticated/receipt/boost/$paymentId': typeof AuthenticatedReceiptBoostPaymentIdRoute
   '/_authenticated/receipt/rent/$tenancyId': typeof AuthenticatedReceiptRentTenancyIdRoute
   '/api/public/hooks/boosts-expire': typeof ApiPublicHooksBoostsExpireRoute
+  '/api/public/hooks/offers-expire': typeof ApiPublicHooksOffersExpireRoute
   '/api/public/hooks/razorpay': typeof ApiPublicHooksRazorpayRoute
   '/api/public/hooks/rent-reminders': typeof ApiPublicHooksRentRemindersRoute
   '/api/public/hooks/saved-search-alerts': typeof ApiPublicHooksSavedSearchAlertsRoute
@@ -714,6 +724,7 @@ export interface FileRouteTypes {
     | '/receipt/boost/$paymentId'
     | '/receipt/rent/$tenancyId'
     | '/api/public/hooks/boosts-expire'
+    | '/api/public/hooks/offers-expire'
     | '/api/public/hooks/razorpay'
     | '/api/public/hooks/rent-reminders'
     | '/api/public/hooks/saved-search-alerts'
@@ -780,6 +791,7 @@ export interface FileRouteTypes {
     | '/receipt/boost/$paymentId'
     | '/receipt/rent/$tenancyId'
     | '/api/public/hooks/boosts-expire'
+    | '/api/public/hooks/offers-expire'
     | '/api/public/hooks/razorpay'
     | '/api/public/hooks/rent-reminders'
     | '/api/public/hooks/saved-search-alerts'
@@ -849,6 +861,7 @@ export interface FileRouteTypes {
     | '/_authenticated/receipt/boost/$paymentId'
     | '/_authenticated/receipt/rent/$tenancyId'
     | '/api/public/hooks/boosts-expire'
+    | '/api/public/hooks/offers-expire'
     | '/api/public/hooks/razorpay'
     | '/api/public/hooks/rent-reminders'
     | '/api/public/hooks/saved-search-alerts'
@@ -881,6 +894,7 @@ export interface RootRouteChildren {
   ApiPublicListingsRoute: typeof ApiPublicListingsRouteWithChildren
   ApiPublicThumbRoute: typeof ApiPublicThumbRoute
   ApiPublicHooksBoostsExpireRoute: typeof ApiPublicHooksBoostsExpireRoute
+  ApiPublicHooksOffersExpireRoute: typeof ApiPublicHooksOffersExpireRoute
   ApiPublicHooksRazorpayRoute: typeof ApiPublicHooksRazorpayRoute
   ApiPublicHooksRentRemindersRoute: typeof ApiPublicHooksRentRemindersRoute
   ApiPublicHooksSavedSearchAlertsRoute: typeof ApiPublicHooksSavedSearchAlertsRoute
@@ -1295,6 +1309,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksRazorpayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/offers-expire': {
+      id: '/api/public/hooks/offers-expire'
+      path: '/api/public/hooks/offers-expire'
+      fullPath: '/api/public/hooks/offers-expire'
+      preLoaderRoute: typeof ApiPublicHooksOffersExpireRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/boosts-expire': {
       id: '/api/public/hooks/boosts-expire'
       path: '/api/public/hooks/boosts-expire'
@@ -1527,6 +1548,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicListingsRoute: ApiPublicListingsRouteWithChildren,
   ApiPublicThumbRoute: ApiPublicThumbRoute,
   ApiPublicHooksBoostsExpireRoute: ApiPublicHooksBoostsExpireRoute,
+  ApiPublicHooksOffersExpireRoute: ApiPublicHooksOffersExpireRoute,
   ApiPublicHooksRazorpayRoute: ApiPublicHooksRazorpayRoute,
   ApiPublicHooksRentRemindersRoute: ApiPublicHooksRentRemindersRoute,
   ApiPublicHooksSavedSearchAlertsRoute: ApiPublicHooksSavedSearchAlertsRoute,

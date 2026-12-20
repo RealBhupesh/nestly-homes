@@ -190,8 +190,24 @@ function useMatchCount(r: SavedSearchRow, postedAfter?: string) {
   return useQuery({
     queryKey: ["saved-search-count", r.id, JSON.stringify(r.params), postedAfter ?? null],
     queryFn: async () => {
-      const filters = searchParamsToFilters(r.params);
-      const res = await search({ data: { ...filters, postedAfter, limit: 1, offset: 0 } });
+      const p = r.params;
+      const filters = searchParamsToFilters(p);
+      const lat = Number(p.lat);
+      const lng = Number(p.lng);
+      const hasPlace = Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0);
+      // Same square box the search page uses around a pinned place (approximate count).
+      const km = Number(p.radius) > 0 ? Number(p.radius) : 4;
+      const dLat = km / 111;
+      const dLng = km / (111 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
+      const placeFilter = hasPlace
+        ? {
+            q: undefined,
+            bbox: { west: lng - dLng, south: lat - dLat, east: lng + dLng, north: lat + dLat },
+          }
+        : {};
+      const res = await search({
+        data: { ...filters, ...placeFilter, postedAfter, limit: 1, offset: 0 },
+      });
       return res.total;
     },
     staleTime: 60_000,
@@ -225,8 +241,11 @@ function summarize(r: SavedSearchRow): string {
   const parts: string[] = [p.mode === "sale" ? "Sale" : "Rent"];
   const types = parsePropertyTypes(p.type);
   if (types.length) parts.push(types.map((t) => PROPERTY_TYPE_LABEL[t]).join("/"));
-  if (p.q) parts.push(`"${p.q}"`);
+  if (p.label) parts.push(`near ${p.label}${p.radius ? ` (${p.radius} km)` : ""}`);
+  else if (p.q) parts.push(`"${p.q}"`);
+  if (p.min && p.min > 0) parts.push(`≥ ₹${p.min.toLocaleString("en-IN")}`);
   if (p.max && p.max > 0) parts.push(`≤ ₹${p.max.toLocaleString("en-IN")}`);
+  if (p.beds && p.beds > 0) parts.push(`${p.beds}+ beds`);
   if (p.furn && p.furn !== "any") parts.push(p.furn);
   return parts.join(" · ");
 }

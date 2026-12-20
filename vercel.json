@@ -15,6 +15,10 @@
     {
       "path": "/api/public/hooks/rent-reminders",
       "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/public/hooks/offers-expire",
+      "schedule": "45 0 * * *"
     }
   ]
 }

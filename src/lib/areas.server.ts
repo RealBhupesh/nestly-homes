@@ -6,6 +6,7 @@
 //   const { loadCityRows } = await import("@/lib/areas.server");
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { fetchAllRows } from "@/lib/db-paging";
 import type { City } from "@/lib/cities";
 import type { ListingType, PropertyType } from "@/lib/listings-data";
 
@@ -25,7 +26,8 @@ export interface LightRow {
 
 const LIGHT_COLUMNS =
   "id,mode,property_type,bedrooms,price_amount,latitude,longitude,address_line,city,created_at,is_featured";
-const MAX_ROWS = 4000;
+/** Hard cap per query (safety valve; logged when hit). */
+const MAX_ROWS = 20_000;
 const TTL_MS = 5 * 60 * 1000;
 
 interface RawRow {
@@ -78,31 +80,52 @@ export async function loadCityRows(city: City): Promise<LightRow[]> {
   const { south, west, north, east } = city.bbox;
   const aliasFilter = city.cityAliases.map((a) => `city.ilike.%${orSafe(a)}%`).join(",");
 
-  const [geoRes, textRes] = await Promise.all([
-    supabaseAdmin
-      .from("listings")
-      .select(LIGHT_COLUMNS)
-      .eq("status", "published")
-      .gte("latitude", south)
-      .lte("latitude", north)
-      .gte("longitude", west)
-      .lte("longitude", east)
-      .order("created_at", { ascending: false })
-      .limit(MAX_ROWS),
-    supabaseAdmin
-      .from("listings")
-      .select(LIGHT_COLUMNS)
-      .eq("status", "published")
-      .is("latitude", null)
-      .or(aliasFilter)
-      .order("created_at", { ascending: false })
-      .limit(MAX_ROWS),
+  // Page through results: a single .limit(n) is silently capped at max-rows.
+  async function pageAll(
+    build: Parameters<typeof fetchAllRows<RawRow>>[0],
+    label: string,
+  ): Promise<RawRow[]> {
+    const r = await fetchAllRows<RawRow>(build, {
+      max: MAX_ROWS,
+      label: `areas ${city.slug} ${label}`,
+    });
+    if (r.error) throw new Error(r.error.message);
+    return r.data;
+  }
+
+  const [geoRows, textRows] = await Promise.all([
+    pageAll(
+      (from, to) =>
+        supabaseAdmin
+          .from("listings")
+          .select(LIGHT_COLUMNS)
+          .eq("status", "published")
+          .gte("latitude", south)
+          .lte("latitude", north)
+          .gte("longitude", west)
+          .lte("longitude", east)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to),
+      "geo",
+    ),
+    pageAll(
+      (from, to) =>
+        supabaseAdmin
+          .from("listings")
+          .select(LIGHT_COLUMNS)
+          .eq("status", "published")
+          .is("latitude", null)
+          .or(aliasFilter)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to),
+      "text",
+    ),
   ]);
-  if (geoRes.error) throw new Error(geoRes.error.message);
-  if (textRes.error) throw new Error(textRes.error.message);
 
   const byId = new Map<string, LightRow>();
-  for (const r of [...(geoRes.data ?? []), ...(textRes.data ?? [])] as unknown as RawRow[]) {
+  for (const r of [...geoRows, ...textRows]) {
     byId.set(r.id, toLight(r));
   }
   const rows = [...byId.values()];
