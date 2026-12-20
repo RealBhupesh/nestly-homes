@@ -270,6 +270,48 @@ export interface ProcessSummary {
   migrationPending?: boolean;
 }
 
+/** WhatsApp opt-out / opt-in keywords (Meta + TRAI compliance). */
+const STOP_WORDS = new Set([
+  "STOP",
+  "STOP ALL",
+  "UNSUBSCRIBE",
+  "CANCEL",
+  "END",
+  "QUIT",
+  "OPT OUT",
+  "OPTOUT",
+]);
+const START_WORDS = new Set(["START", "SUBSCRIBE", "UNSTOP", "OPT IN", "OPTIN", "RESUME"]);
+
+export function optKeyword(body: string | null | undefined): "stop" | "start" | null {
+  if (!body) return null;
+  const t = body
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z ]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!t || t.length > 20) return null;
+  if (STOP_WORDS.has(t)) return "stop";
+  if (START_WORDS.has(t)) return "start";
+  return null;
+}
+
+/** Turn WhatsApp notifications off (stop) or on (start) for a user. */
+async function setWhatsAppOptIn(db: SupabaseClient, userId: string, on: boolean) {
+  const now = new Date().toISOString();
+  const { error } = await db.from("notification_prefs").upsert(
+    {
+      user_id: userId,
+      whatsapp: on,
+      whatsapp_opt_in_at: on ? now : null,
+      updated_at: now,
+    },
+    { onConflict: "user_id" },
+  );
+  if (error && !isMissingRelation(error)) throw new Error(error.message);
+}
+
 export async function processInbound(payload: WaPayload): Promise<ProcessSummary> {
   const summary: ProcessSummary = { received: 0, processed: 0, skipped: 0 };
   const { phoneNumberId } = whatsappConfig();
@@ -337,6 +379,26 @@ export async function processInbound(payload: WaPayload): Promise<ProcessSummary
       }
 
       const userId = await findUserIdByPhone(db, from);
+
+      const opt = type === "text" ? optKeyword(body) : null;
+      if (opt) {
+        if (userId) await setWhatsAppOptIn(db, userId, opt === "start");
+        await mark({
+          status: opt === "stop" ? "opted_out" : "opted_in",
+          matched_user_id: userId,
+        });
+        await sendWhatsAppText(
+          from,
+          opt === "stop"
+            ? "You're unsubscribed from Nestly WhatsApp updates. Reply START to turn them back on."
+            : userId
+              ? "WhatsApp updates from Nestly are on again. Reply STOP any time to unsubscribe."
+              : `This number isn't linked to a Nestly account yet. Sign up at ${absoluteSiteUrl("/auth")} to get updates.`,
+        );
+        summary.processed++;
+        continue;
+      }
+
       if (!userId) {
         await mark({ status: "unknown_sender" });
         const once = await rateLimit(`wa:unknown-reply:${from}`, 1, 86_400);

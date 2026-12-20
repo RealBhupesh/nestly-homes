@@ -1,3 +1,4 @@
+import { fetchAllRows } from "@/lib/db-paging";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -34,7 +35,15 @@ export const getAdminPaymentsOverview = createServerFn({ method: "GET" })
         .gt("ends_at", new Date().toISOString())
         .order("ends_at", { ascending: true })
         .limit(300),
-      db.from("payments").select("status, amount_paise").limit(10000),
+      fetchAllRows<{ status: string; amount_paise: number }>(
+        (from, to) =>
+          db
+            .from("payments")
+            .select("status, amount_paise")
+            .order("id", { ascending: true })
+            .range(from, to),
+        { max: 200_000, label: "payments totals" },
+      ),
     ]);
     const err = p.error ?? b.error ?? all.error;
     if (err) {
@@ -50,7 +59,7 @@ export const getAdminPaymentsOverview = createServerFn({ method: "GET" })
     const payments = (p.data ?? []) as PaymentRow[];
     const boosts = (b.data ?? []) as BoostRow[];
     const totals = { paidCount: 0, paidPaise: 0, failedCount: 0, createdCount: 0 };
-    for (const r of (all.data ?? []) as { status: string; amount_paise: number }[]) {
+    for (const r of all.data) {
       if (r.status === "paid") {
         totals.paidCount++;
         totals.paidPaise += r.amount_paise;

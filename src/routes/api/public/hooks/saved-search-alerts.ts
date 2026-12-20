@@ -1,4 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  matchesSavedSearch as matches,
+  type MatchableListing,
+  type SavedSearchMatchParams,
+} from "@/lib/saved-search-match";
 
 // Saved-search alert digest job.
 //
@@ -15,43 +20,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   'instant' → every run (the Hobby plan only allows a daily cron, so this
 //               behaves like daily unless the job is scheduled more often)
 
-type Params = {
-  mode?: string;
-  q?: string;
-  type?: string;
-  max?: number;
-  furn?: string;
-};
+type Params = SavedSearchMatchParams;
 
-type ListingRow = {
-  id: string;
-  title: string;
-  city: string;
-  address_line: string;
-  price_amount: number;
-  mode: string;
-  property_type: string;
-  furnishing: string;
-  created_at: string;
-};
-
-// Legacy UI values -> DB enum public.property_type.
-const TYPE_ALIASES: Record<string, string> = { flat: "apartment" };
-
-function matches(l: ListingRow, p: Params): boolean {
-  const mode = p.mode ?? "rent";
-  if (l.mode !== mode) return false;
-  const type = p.type ? (TYPE_ALIASES[p.type] ?? p.type) : undefined;
-  if (type && type !== "any" && l.property_type !== type) return false;
-  if (p.furn && p.furn !== "any" && l.furnishing !== p.furn) return false;
-  const max = Number(p.max);
-  if (Number.isFinite(max) && max > 0 && Number(l.price_amount) > max) return false;
-  if (p.q) {
-    const hay = `${l.title} ${l.city} ${l.address_line}`.toLowerCase();
-    if (!hay.includes(p.q.toLowerCase())) return false;
-  }
-  return true;
-}
+type ListingRow = MatchableListing & { id: string; created_at: string };
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -86,11 +57,26 @@ async function run(request: Request): Promise<Response> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { sendEmail, renderEmail, escapeHtml, absoluteSiteUrl } = await import("@/lib/email");
 
-  const { data: searches, error: sErr } = await supabaseAdmin
-    .from("saved_searches")
-    .select("id, user_id, name, params, alert_frequency, last_notified_at, last_match_count")
-    .neq("alert_frequency", "off")
-    .limit(5000);
+  const { fetchAllRows } = await import("@/lib/db-paging");
+  type SearchRow = {
+    id: string;
+    user_id: string;
+    name: string;
+    params: unknown;
+    alert_frequency: string;
+    last_notified_at: string | null;
+    last_match_count: number | null;
+  };
+  const { data: searches, error: sErr } = await fetchAllRows<SearchRow>(
+    (from, to) =>
+      supabaseAdmin
+        .from("saved_searches")
+        .select("id, user_id, name, params, alert_frequency, last_notified_at, last_match_count")
+        .neq("alert_frequency", "off")
+        .order("id", { ascending: true })
+        .range(from, to),
+    { label: "saved-search alerts" },
+  );
   if (sErr) {
     console.error("[alerts] saved_searches query failed:", sErr.message);
     return json({ error: "Query failed" }, 500);
@@ -101,7 +87,7 @@ async function run(request: Request): Promise<Response> {
   const { data: listings, error: lErr } = await supabaseAdmin
     .from("listings")
     .select(
-      "id, title, city, address_line, price_amount, mode, property_type, furnishing, created_at",
+      "id, title, city, address_line, price_amount, mode, property_type, furnishing, bedrooms, latitude, longitude, created_at",
     )
     .eq("status", "published")
     .gte("created_at", oldestSince.toISOString())
