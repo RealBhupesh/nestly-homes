@@ -18,11 +18,12 @@ export async function fetchAllRows<T>(
   const max = opts.max ?? 50_000;
   const out: T[] = [];
   for (let from = 0; from < max; from += DB_PAGE_SIZE) {
-    const { data, error } = await build(from, Math.min(from + DB_PAGE_SIZE, max) - 1);
+    const want = Math.min(DB_PAGE_SIZE, max - from);
+    const { data, error } = await build(from, from + want - 1);
     if (error) return { data: out, error, truncated: false };
     const rows = (data ?? []) as T[];
     out.push(...rows);
-    if (rows.length < DB_PAGE_SIZE) return { data: out, error: null, truncated: false };
+    if (rows.length < want) return { data: out, error: null, truncated: false };
   }
   console.warn(`[db] ${opts.label ?? "query"} hit max (${max}); results truncated.`);
   return { data: out, error: null, truncated: true };
